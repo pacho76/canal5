@@ -87,42 +87,6 @@ if (session) {
         </form>
       </div>
 
-      <!-- Quick Role Demo Credentials (1-click instant demo login) -->
-      <div class="bg-surface-low border border-outline-variant rounded-md p-4 flex flex-col gap-2.5">
-        <p class="font-label text-label-sm uppercase text-on-surface-variant">
-          Acceso Demo en 1 clic (elige un rol)
-        </p>
-        <div class="grid grid-cols-1 gap-2">
-          <button
-            type="button"
-            data-email="superadmin@canal5.tv"
-            data-pass="Canal5Super!"
-            class="quick-fill cursor-pointer flex items-center justify-between px-3 py-2.5 rounded bg-surface-lowest border border-outline-variant hover:border-secondary text-left transition-colors"
-          >
-            <span class="font-label text-label-md text-on-surface">Entrar como Super Admin</span>
-            <span class="font-body text-body-sm text-secondary">Control total →</span>
-          </button>
-          <button
-            type="button"
-            data-email="admin@canal5.tv"
-            data-pass="Canal5Admin!"
-            class="quick-fill cursor-pointer flex items-center justify-between px-3 py-2.5 rounded bg-surface-lowest border border-outline-variant hover:border-primary text-left transition-colors"
-          >
-            <span class="font-label text-label-md text-on-surface">Entrar como Admin</span>
-            <span class="font-body text-body-sm text-on-surface-variant">Gestión operativa →</span>
-          </button>
-          <button
-            type="button"
-            data-email="editor@canal5.tv"
-            data-pass="Canal5Editor!"
-            class="quick-fill cursor-pointer flex items-center justify-between px-3 py-2.5 rounded bg-surface-lowest border border-outline-variant hover:border-primary text-left transition-colors"
-          >
-            <span class="font-label text-label-md text-on-surface">Entrar como Editor</span>
-            <span class="font-body text-body-sm text-on-surface-variant">Noticias y tendencias →</span>
-          </button>
-        </div>
-      </div>
-
       <div class="text-center">
         <a href="/" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">
           ← Volver a la portada de Canal 5
@@ -169,16 +133,6 @@ if (session) {
           submitBtn.textContent = 'Entrar al Panel';
         }
       };
-
-      document.querySelectorAll<HTMLButtonElement>('.quick-fill').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const email = btn.dataset.email ?? '';
-          const pass = btn.dataset.pass ?? '';
-          if (emailInput) emailInput.value = email;
-          if (passInput) passInput.value = pass;
-          performLogin(email, pass);
-        });
-      });
 
       form?.addEventListener('submit', (e) => {
         e.preventDefault();

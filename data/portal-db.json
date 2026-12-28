@@ -1,33 +1,6 @@
 {
   "users": [
     {
-      "id": "usr-super",
-      "name": "Director General",
-      "email": "superadmin@canal5.tv",
-      "role": "super_admin",
-      "active": true,
-      "passwordHash": "fc09aae4fdc7f118920b1462e494f81a:afa98e3864058720eb134d4dd8549ac65db69e82e94a6dc4b8b799666dd51f8e262fa669f642a77a0567cfc3740c930cba4623a80f937b8b6749a22ee99945a9",
-      "createdAt": "2026-12-07T02:08:32.853Z"
-    },
-    {
-      "id": "usr-admin",
-      "name": "Jefe de Redacción",
-      "email": "admin@canal5.tv",
-      "role": "admin",
-      "active": true,
-      "passwordHash": "726a31df15a8143c05e1ebb0a664d586:a58c72192df6e0da4443df8bc7b94cfff04cf12013a40ef41d832bf12cb2e1a1c781d1269d47ffb5fde4205fa0ea727121f8ba29945510503c5ddc0f0531f2f4",
-      "createdAt": "2026-12-07T02:08:32.853Z"
-    },
-    {
-      "id": "usr-editor",
-      "name": "Editor de Turno",
-      "email": "editor@canal5.tv",
-      "role": "editor",
-      "active": true,
-      "passwordHash": "2a41fb28e0c9b45559150cc7984e4539:d0f97b0f7df397ae7b0c0a091b813ae1f424ddbbf79ff46e8d5f0d99c48b4263557aac95afc68db55b8cf1e7fd450fcfb3bf3dd2878923a29e168b0ec7d92249",
-      "createdAt": "2026-12-07T02:08:32.853Z"
-    },
-    {
       "id": "usr-4d069bc4",
       "name": "Luis Rojas Cardenas",
       "email": "luisrojascardenas@gmail.com",
