@@ -1,0 +1,338 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { readPortalDb } from '../lib/portal-store';
+
+const db = await readPortalDb();
+const interviews = (db.interviews ?? []).filter((i) => i.published);
+const featured = interviews[0] ?? null;
+---
+
+<BaseLayout title={`Entrevistas — ${db.settings.siteName}`} description="Galería de entrevistas en video de Canal 5.">
+  <section class="max-w-[1280px] mx-auto px-4 sm:px-8 pt-6 sm:pt-10 pb-14 flex flex-col gap-10">
+
+    <!-- Page Header + Search Bar -->
+    <div data-reveal class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-outline-variant pb-5">
+      <div class="flex flex-col gap-1">
+        <span class="font-label text-label-md uppercase text-secondary">Archivo Audiovisual</span>
+        <h1 class="font-display text-[32px] leading-[36px] sm:text-headline-lg text-on-surface">
+          Entrevistas Canal 5
+        </h1>
+      </div>
+
+      <div class="w-full md:w-80 relative">
+        <label for="interview-search" class="sr-only">Buscar entrevistas</label>
+        <input
+          id="interview-search"
+          type="search"
+          placeholder="Buscar por título, invitado o tema..."
+          class="w-full pl-10 pr-4 py-2.5 rounded-full bg-surface-lowest border border-outline-variant text-on-surface font-body text-body-md focus:outline-none focus:border-primary transition-colors"
+        />
+        <svg class="w-4 h-4 text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- Active Interview Player (Canal 5 Native Control Frame) -->
+    {featured ? (
+      <div id="interview-player-section" data-reveal="scale" class="flex flex-col gap-4">
+        <div
+          id="int-player-container"
+          class="relative rounded-md overflow-hidden bg-light-primary border border-outline-variant shadow-sm flex flex-col"
+        >
+          <div class="relative aspect-video max-h-[580px] w-full bg-black">
+            <div id="int-yt-player" data-video-id={featured.youtubeId} class="absolute inset-0 w-full h-full"></div>
+          </div>
+
+          <!-- Canal 5 Bottom Player Control Bar -->
+          <div class="bg-brand-blue border-t border-white/15 px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-3">
+            <div class="flex items-center gap-1.5 sm:gap-2.5">
+              <button
+                id="int-play-toggle"
+                type="button"
+                aria-label="Reproducir o pausar entrevista"
+                class="cursor-pointer inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 min-h-[36px] rounded-full bg-light-surface-container-lowest text-light-primary hover:bg-light-surface-container transition-colors duration-state-change font-label text-label-sm sm:text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-on-primary"
+              >
+                <svg id="int-icon-play" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+                <svg id="int-icon-pause" class="w-4 h-4 shrink-0 hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="4" width="4" height="16" rx="1" />
+                  <rect x="14" y="4" width="4" height="16" rx="1" />
+                </svg>
+                <span id="int-play-label">Reproducir</span>
+              </button>
+
+              <button
+                id="int-mute-toggle"
+                type="button"
+                aria-label="Silenciar o activar audio"
+                aria-pressed="false"
+                class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-full bg-white/10 text-light-on-primary hover:bg-white/20 transition-colors duration-state-change font-label text-label-sm sm:text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-on-primary"
+              >
+                <svg id="int-mute-on" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </svg>
+                <svg id="int-mute-off" class="w-4 h-4 shrink-0 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <line x1="22" x2="16" y1="9" y2="15" />
+                  <line x1="16" x2="22" y1="9" y2="15" />
+                </svg>
+                <span id="int-mute-label" class="hidden sm:inline">Silenciar</span>
+              </button>
+
+              <span class="hidden md:inline font-label text-label-sm text-light-on-primary/70 ml-1">
+                Reproductor de Entrevistas · {db.settings.siteName}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                id="int-pip-toggle"
+                type="button"
+                title="Mini reproductor flotante"
+                aria-label="Abrir mini reproductor flotante"
+                aria-pressed="false"
+                class="cursor-pointer inline-flex items-center justify-center w-8 h-8 rounded text-light-on-primary hover:bg-white/15 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-on-primary"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4" />
+                  <rect width="10" height="7" x="12" y="13" rx="2" fill="currentColor" />
+                </svg>
+              </button>
+
+              <button
+                id="int-fullscreen-toggle"
+                type="button"
+                aria-label="Pantalla completa"
+                class="cursor-pointer inline-flex items-center justify-center w-8 h-8 rounded text-light-on-primary hover:bg-white/15 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-on-primary"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+                  <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+                  <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+                  <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Interview Details -->
+        <div class="flex flex-col gap-1.5 pt-1">
+          <span id="active-int-guest" class="font-label text-label-md uppercase text-secondary">
+            {featured.guest || 'Entrevista Canal 5'}
+          </span>
+          <h2 id="active-int-title" class="font-display text-headline-md md:text-headline-lg text-on-surface text-balance">
+            {featured.title}
+          </h2>
+          <p id="active-int-desc" class="font-body text-body-lg text-on-surface-variant max-w-prose text-pretty">
+            {featured.description}
+          </p>
+        </div>
+      </div>
+    ) : (
+      <div class="bg-surface-low border border-outline-variant rounded-md p-10 text-center font-body text-body-lg text-on-surface-variant">
+        Aún no hay entrevistas publicadas. Agrégalas desde el Panel Admin en la sección Entrevistas.
+      </div>
+    )}
+
+    <!-- Video Gallery Grid -->
+    {interviews.length > 0 && (
+      <div class="flex flex-col gap-6 pt-4 border-t border-outline-variant">
+        <div class="flex items-center justify-between">
+          <h3 class="font-headline text-headline-md text-on-surface">Galería de Entrevistas</h3>
+          <span id="interview-count" class="font-label text-label-sm uppercase text-on-surface-variant tabular-nums">
+            {interviews.length} videos
+          </span>
+        </div>
+
+        <div id="interview-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+          {interviews.map((item, idx) => (
+            <button
+              type="button"
+              data-reveal
+              data-reveal-delay={String(Math.min(idx * 60, 300))}
+              data-id={item.id}
+              data-youtube-id={item.youtubeId}
+              data-title={item.title}
+              data-guest={item.guest || 'Entrevista Canal 5'}
+              data-desc={item.description}
+              data-search={`${item.title} ${item.guest || ''} ${item.description}`.toLowerCase()}
+              class="interview-card text-left group flex flex-col bg-surface-lowest rounded-md border border-outline-variant hover:border-primary hover:-translate-y-1 hover:shadow-lg transition-all duration-300 overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <div class="relative w-full aspect-video bg-black overflow-hidden">
+                <img
+                  src={item.thumbnail}
+                  alt={item.title}
+                  loading="lazy"
+                  class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+                />
+                <div class="absolute inset-0 bg-black/25 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                  <span class="w-12 h-12 rounded-full bg-secondary/95 text-on-secondary flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                    <svg class="w-5 h-5 ml-0.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <polygon points="6 4 20 12 6 20 6 4" />
+                    </svg>
+                  </span>
+                </div>
+              </div>
+
+              <div class="p-5 flex flex-col gap-2 flex-1">
+                <span class="font-label text-label-sm uppercase text-secondary">
+                  {item.guest || 'Entrevista'}
+                </span>
+                <h4 class="font-headline text-headline-sm text-on-surface group-hover:text-secondary transition-colors text-balance">
+                  {item.title}
+                </h4>
+                <p class="font-body text-body-sm text-on-surface-variant text-pretty line-clamp-3">
+                  {item.description}
+                </p>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        <p id="no-interview-results" class="hidden text-center py-8 font-body text-body-md text-on-surface-variant">
+          No se encontraron entrevistas que coincidan con tu búsqueda.
+        </p>
+      </div>
+    )}
+  </section>
+</BaseLayout>
+
+<script>
+  const ytContainer = document.getElementById('int-yt-player');
+  const initialVideoId = ytContainer?.dataset.videoId;
+
+  let ytPlayer: any = null;
+  let isPlaying = false;
+  let isMuted = false;
+
+  const playBtn = document.getElementById('int-play-toggle');
+  const iconPlay = document.getElementById('int-icon-play');
+  const iconPause = document.getElementById('int-icon-pause');
+  const playLabel = document.getElementById('int-play-label');
+  const muteBtn = document.getElementById('int-mute-toggle');
+  const muteOn = document.getElementById('int-mute-on');
+  const muteOff = document.getElementById('int-mute-off');
+  const muteLabel = document.getElementById('int-mute-label');
+  const pipBtn = document.getElementById('int-pip-toggle');
+  const fsBtn = document.getElementById('int-fullscreen-toggle');
+  const playerBox = document.getElementById('int-player-container');
+
+  const activeGuest = document.getElementById('active-int-guest');
+  const activeTitle = document.getElementById('active-int-title');
+  const activeDesc = document.getElementById('active-int-desc');
+
+  const syncPlay = (playing: boolean) => {
+    isPlaying = playing;
+    iconPlay?.classList.toggle('hidden', playing);
+    iconPause?.classList.toggle('hidden', !playing);
+    if (playLabel) playLabel.textContent = playing ? 'Pausar' : 'Reproducir';
+  };
+
+  const syncMute = (muted: boolean) => {
+    isMuted = muted;
+    muteOn?.classList.toggle('hidden', muted);
+    muteOff?.classList.toggle('hidden', !muted);
+    if (muteLabel) muteLabel.textContent = muted ? 'Activar audio' : 'Silenciar';
+    muteBtn?.setAttribute('aria-pressed', String(muted));
+  };
+
+  if (ytContainer && initialVideoId) {
+    const initYT = () => {
+      // @ts-ignore
+      ytPlayer = new window.YT.Player('int-yt-player', {
+        videoId: initialVideoId,
+        playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
+        events: {
+          onStateChange: (ev: any) => syncPlay(ev.data === 1),
+        },
+      });
+    };
+
+    // @ts-ignore
+    if (window.YT && window.YT.Player) {
+      initYT();
+    } else {
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+      // @ts-ignore
+      window.onYouTubeIframeAPIReady = initYT;
+    }
+
+    playBtn?.addEventListener('click', () => {
+      if (!ytPlayer) return;
+      if (isPlaying) ytPlayer.pauseVideo();
+      else ytPlayer.playVideo();
+    });
+
+    muteBtn?.addEventListener('click', () => {
+      if (!ytPlayer) return;
+      if (isMuted) {
+        ytPlayer.unMute();
+        syncMute(false);
+      } else {
+        ytPlayer.mute();
+        syncMute(true);
+      }
+    });
+
+    pipBtn?.addEventListener('click', () => {
+      if (!playerBox) return;
+      const isFloating = playerBox.classList.toggle('fixed');
+      playerBox.classList.toggle('bottom-5', isFloating);
+      playerBox.classList.toggle('right-5', isFloating);
+      playerBox.classList.toggle('z-50', isFloating);
+      playerBox.classList.toggle('w-80', isFloating);
+      playerBox.classList.toggle('sm:w-96', isFloating);
+      playerBox.classList.toggle('shadow-2xl', isFloating);
+      pipBtn.setAttribute('aria-pressed', String(isFloating));
+      pipBtn.classList.toggle('bg-white/25', isFloating);
+    });
+
+    fsBtn?.addEventListener('click', () => {
+      if (!playerBox) return;
+      if (!document.fullscreenElement) playerBox.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    });
+  }
+
+  // Gallery card click -> load video into Canal 5 player
+  const cards = document.querySelectorAll<HTMLButtonElement>('.interview-card');
+  cards.forEach((card) => {
+    card.addEventListener('click', () => {
+      const vid = card.dataset.youtubeId;
+      if (!vid) return;
+      if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
+        ytPlayer.loadVideoById(vid);
+      }
+      if (activeGuest) activeGuest.textContent = card.dataset.guest || 'Entrevista Canal 5';
+      if (activeTitle) activeTitle.textContent = card.dataset.title || '';
+      if (activeDesc) activeDesc.textContent = card.dataset.desc || '';
+      document.getElementById('interview-player-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  // Search filter
+  const searchInput = document.getElementById('interview-search') as HTMLInputElement | null;
+  const countLabel = document.getElementById('interview-count');
+  const emptyMsg = document.getElementById('no-interview-results');
+
+  searchInput?.addEventListener('input', () => {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const hay = card.dataset.search || '';
+      const match = !q || hay.includes(q);
+      card.classList.toggle('hidden', !match);
+      if (match) visible++;
+    });
+    if (countLabel) countLabel.textContent = `${visible} ${visible === 1 ? 'video' : 'videos'}`;
+    emptyMsg?.classList.toggle('hidden', visible > 0);
+  });
+</script>

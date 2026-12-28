@@ -1,0 +1,45 @@
+---
+import { isAdCurrentlyActive, readPortalDb, writePortalDb, type AdSlotId } from '../lib/portal-store';
+
+interface Props {
+  slot: AdSlotId;
+  class?: string;
+}
+
+const { slot, class: className = '' } = Astro.props;
+
+const db = await readPortalDb();
+const activeAds = (db.ads ?? []).filter((ad) => ad.slot === slot && isAdCurrentlyActive(ad));
+const selected = activeAds.length > 0 ? activeAds[Math.floor(Math.random() * activeAds.length)] : null;
+
+if (selected) {
+  selected.impressions = (selected.impressions || 0) + 1;
+  void writePortalDb(db);
+}
+---
+
+{selected && (
+  <aside
+    aria-label={`Publicidad de ${selected.clientName}`}
+    class={`flex flex-col gap-1.5 ${className}`}
+  >
+    <div class="flex items-center justify-between">
+      <span class="font-label text-[10px] uppercase tracking-widest text-on-surface-variant/80">
+        Publicidad · {selected.clientName}
+      </span>
+    </div>
+    <a
+      href={`/api/ads/click/${selected.id}`}
+      target="_blank"
+      rel="noopener noreferrer sponsored"
+      class="group block rounded-md overflow-hidden border border-outline-variant bg-surface-container hover:border-primary transition-colors"
+    >
+      <img
+        src={selected.image}
+        alt={selected.title}
+        loading="lazy"
+        class="w-full h-auto object-cover max-h-[260px] transition-transform duration-300 group-hover:scale-[1.01]"
+      />
+    </a>
+  </aside>
+)}

@@ -1,0 +1,231 @@
+{
+  "users": [
+    {
+      "id": "usr-super",
+      "name": "Director General",
+      "email": "superadmin@canal5.tv",
+      "role": "super_admin",
+      "active": true,
+      "passwordHash": "fc09aae4fdc7f118920b1462e494f81a:afa98e3864058720eb134d4dd8549ac65db69e82e94a6dc4b8b799666dd51f8e262fa669f642a77a0567cfc3740c930cba4623a80f937b8b6749a22ee99945a9",
+      "createdAt": "2026-12-07T02:08:32.853Z"
+    },
+    {
+      "id": "usr-admin",
+      "name": "Jefe de Redacción",
+      "email": "admin@canal5.tv",
+      "role": "admin",
+      "active": true,
+      "passwordHash": "726a31df15a8143c05e1ebb0a664d586:a58c72192df6e0da4443df8bc7b94cfff04cf12013a40ef41d832bf12cb2e1a1c781d1269d47ffb5fde4205fa0ea727121f8ba29945510503c5ddc0f0531f2f4",
+      "createdAt": "2026-12-07T02:08:32.853Z"
+    },
+    {
+      "id": "usr-editor",
+      "name": "Editor de Turno",
+      "email": "editor@canal5.tv",
+      "role": "editor",
+      "active": true,
+      "passwordHash": "2a41fb28e0c9b45559150cc7984e4539:d0f97b0f7df397ae7b0c0a091b813ae1f424ddbbf79ff46e8d5f0d99c48b4263557aac95afc68db55b8cf1e7fd450fcfb3bf3dd2878923a29e168b0ec7d92249",
+      "createdAt": "2026-12-07T02:08:32.853Z"
+    },
+    {
+      "id": "usr-4d069bc4",
+      "name": "Luis Rojas Cardenas",
+      "email": "luisrojascardenas@gmail.com",
+      "role": "admin",
+      "active": true,
+      "passwordHash": "d1d03318d46555706bb9ce61c97eb237:f391f3b6ff1bb1a300cbd24e07d47e6766dd3afbcd986ad2f9d03a8ca586d4293ab832374c63531959dac4139f922369668acd1e31f0f2dae9ec56169ee964c2",
+      "createdAt": "2026-12-28T04:35:48.823Z"
+    }
+  ],
+  "articles": [
+    {
+      "id": "article-climate",
+      "slug": "interconectores-mar-del-norte",
+      "category": "mundo",
+      "categoryLabel": "Clima y Energía",
+      "title": "Interconectores del Mar del Norte alcanzan capacidad histórica",
+      "summary": "Nuevos cables submarinos transfronterizos enlazan parques eólicos marinos directamente con corredores industriales continentales.",
+      "author": "Elena Rostova",
+      "readTime": "4 min lectura",
+      "image": "https://images.unsplash.com/photo-1532601224476-15c79f2f7a51?auto=format&fit=crop&w=1200&q=80",
+      "imageAlt": "Aerogeneradores marinos en aguas calmas del Mar del Norte al amanecer",
+      "status": "published",
+      "content": "Nuevos cables submarinos transfronterizos enlazan parques eólicos marinos directamente con corredores industriales continentales.\n\nCobertura completa de la redacción de Canal 5.",
+      "createdAt": "2026-12-07T02:08:32.853Z",
+      "updatedAt": "2026-12-07T02:08:32.853Z"
+    },
+    {
+      "id": "article-culture",
+      "slug": "museos-civicos-restauracion",
+      "category": "cultura",
+      "categoryLabel": "Cultura",
+      "title": "Museos cívicos reabren con restauraciones arquitectónicas minimalistas",
+      "summary": "Galerías diseñadas para priorizar la luz natural reemplazan la iluminación artificial focalizada en tres capitales europeas.",
+      "author": "Marcus Vance",
+      "readTime": "6 min lectura",
+      "image": "https://images.unsplash.com/photo-1518998053901-5348d3961a04?auto=format&fit=crop&w=1200&q=80",
+      "imageAlt": "Patio minimalista de travertino y vidrio en un museo cívico con luz de mañana",
+      "status": "published",
+      "content": "Galerías diseñadas para priorizar la luz natural reemplazan la iluminación artificial focalizada en tres capitales europeas.\n\nCobertura completa de la redacción de Canal 5.",
+      "createdAt": "2026-12-07T02:08:32.853Z",
+      "updatedAt": "2026-12-07T02:08:32.853Z"
+    },
+    {
+      "id": "article-tech",
+      "slug": "litografia-optica-energia",
+      "category": "tecnologia",
+      "categoryLabel": "Tecnología",
+      "title": "Avance en litografía óptica reduce el consumo energético en obleas",
+      "summary": "Investigadores demuestran una alineación de espejos de nueva generación que recorta en un veinte por ciento la demanda eléctrica.",
+      "author": "Kenji Takahashi",
+      "readTime": "5 min lectura",
+      "image": "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80",
+      "imageAlt": "Equipo de inspección óptica de precisión dentro de una sala limpia de semiconductores",
+      "status": "published",
+      "content": "Investigadores demuestran una alineación de espejos de nueva generación que recorta en un veinte por ciento la demanda eléctrica.\n\nCobertura completa de la redacción de Canal 5.",
+      "createdAt": "2026-12-07T02:08:32.853Z",
+      "updatedAt": "2026-12-07T02:08:32.853Z"
+    },
+    {
+      "id": "article-rail",
+      "slug": "tren-alta-velocidad-norte",
+      "category": "mundo",
+      "categoryLabel": "Infraestructura",
+      "title": "El tren regional de alta velocidad amplía rutas en corredores del norte",
+      "summary": "Líneas expresas electrificadas reducen los tiempos de traslado interurbano en cuarenta minutos antes del horario de invierno.",
+      "author": "Soren Lindqvist",
+      "readTime": "3 min lectura",
+      "image": "https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=1200&q=80",
+      "imageAlt": "Tren de cercanías de alta velocidad llegando a una terminal de acero y vidrio",
+      "status": "published",
+      "content": "Líneas expresas electrificadas reducen los tiempos de traslado interurbano en cuarenta minutos antes del horario de invierno.\n\nCobertura completa de la redacción de Canal 5.",
+      "createdAt": "2026-12-07T02:08:32.853Z",
+      "updatedAt": "2026-12-07T02:08:32.853Z"
+    },
+    {
+      "id": "article-economy",
+      "slug": "bancos-centrales-liquidez",
+      "category": "economia",
+      "categoryLabel": "Economía",
+      "title": "Bancos centrales señalan enfoque gradual para reservas de liquidez",
+      "summary": "Las minutas de política monetaria apuntan a coeficientes de reserva estables mientras las expectativas de inflación se anclan.",
+      "author": "Claire Moreau",
+      "readTime": "5 min lectura",
+      "image": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80",
+      "imageAlt": "Fachada histórica de piedra caliza del distrito financiero bajo luz matinal",
+      "status": "published",
+      "content": "Las minutas de política monetaria apuntan a coeficientes de reserva estables mientras las expectativas de inflación se anclan.\n\nCobertura completa de la redacción de Canal 5.",
+      "createdAt": "2026-12-07T02:08:32.853Z",
+      "updatedAt": "2026-12-07T02:08:32.853Z"
+    },
+    {
+      "id": "article-science",
+      "slug": "buques-autonomos-atlantico",
+      "category": "tecnologia",
+      "categoryLabel": "Ciencia",
+      "title": "Embarcaciones autónomas mapean corrientes térmicas del Atlántico",
+      "summary": "Drones marinos asistidos por energía solar completan un transecto de seis meses entregando telemetría de salinidad en alta resolución.",
+      "author": "David Okafor",
+      "readTime": "7 min lectura",
+      "image": "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1200&q=80",
+      "imageAlt": "Buque de investigación oceanográfica navegando en aguas tranquilas del Atlántico Norte",
+      "status": "published",
+      "content": "Drones marinos asistidos por energía solar completan un transecto de seis meses entregando telemetría de salinidad en alta resolución.\n\nCobertura completa de la redacción de Canal 5.",
+      "createdAt": "2026-12-07T02:08:32.853Z",
+      "updatedAt": "2026-12-07T02:08:32.853Z"
+    }
+  ],
+  "trending": [
+    {
+      "id": "trend-1",
+      "rank": "01",
+      "category": "Economía",
+      "timeAgo": "Hace 12m",
+      "title": "Los bonos europeos se estabilizan antes de la decisión de tasas en Fráncfort",
+      "href": "#noticias",
+      "highlight": true
+    },
+    {
+      "id": "trend-2",
+      "rank": "02",
+      "category": "Política",
+      "timeAgo": "Hace 28m",
+      "title": "Corredores comerciales marítimos adoptan nuevo protocolo aduanero digital",
+      "href": "#noticias"
+    },
+    {
+      "id": "trend-3",
+      "rank": "03",
+      "category": "Energía",
+      "timeAgo": "Hace 45m",
+      "title": "Interconectores nórdicos registran transferencia eléctrica transfronteriza récord",
+      "href": "#noticias"
+    },
+    {
+      "id": "trend-4",
+      "rank": "04",
+      "category": "Tecnología",
+      "timeAgo": "Hace 1h",
+      "title": "Consorcio de semiconductores establece estándar abierto de empaquetado",
+      "href": "#noticias"
+    },
+    {
+      "id": "trend-5",
+      "rank": "05",
+      "category": "Cultura",
+      "timeAgo": "Hace 2h",
+      "title": "La Bienal de Arquitectura de Venecia anuncia su eje curatorial",
+      "href": "#noticias"
+    }
+  ],
+  "liveBroadcast": {
+    "channelTag": "Canal 05",
+    "statusLabel": "En Vivo",
+    "viewers": "14.8k viendo",
+    "quality": "HD · En Directo",
+    "hlsUrl": "https://5ff3d9babae13.streamlock.net:443/aufymdjpjf/aufymdjpjf/playlist.m3u8",
+    "eyebrow": "Señal en Vivo",
+    "updatedAt": "Transmisión continua 24/7",
+    "headline": "Canal 5 En Vivo: Información, Actualidad y Análisis en Directo",
+    "deck": "Sigue nuestra programación en tiempo real con cobertura nacional e internacional, entrevistas y boletines informativos al instante.",
+    "isLive": true
+  },
+  "settings": {
+    "siteName": "CANAL 5",
+    "tagline": "Noticias en Vivo y Análisis",
+    "footerDescription": "Periodismo independiente, transmisiones en vivo y análisis verificado desde nuestras corresponsalías.",
+    "copyright": "© 2027 Canal 5 Noticias. Todos los derechos reservados."
+  },
+  "programs": [
+    {
+      "id": "prog-1",
+      "title": "Canal 5 Noticias · Edición Central",
+      "host": "Equipo de Prensa Canal 5",
+      "schedule": "Lunes a Viernes · 20:00 hrs",
+      "description": "El resumen informativo más completo de Puerto Montt y la Región de Los Lagos, con despachos en vivo y entrevistas.",
+      "image": "https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&w=1200&q=80",
+      "active": true,
+      "createdAt": "2026-12-28T04:35:48.665Z"
+    },
+    {
+      "id": "prog-2",
+      "title": "Buenos Días Puerto Montt",
+      "host": "Conducción Matinal",
+      "schedule": "Lunes a Viernes · 08:30 hrs",
+      "description": "Actualidad local, estado de rutas, conversación ciudadana y música para comenzar la jornada en el sur.",
+      "image": "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1200&q=80",
+      "active": true,
+      "createdAt": "2026-12-28T04:35:48.665Z"
+    },
+    {
+      "id": "prog-3",
+      "title": "Mesa Regional en Vivo",
+      "host": "Panel de Análisis",
+      "schedule": "Miércoles · 21:30 hrs",
+      "description": "Debate profundo sobre desarrollo regional, economía marítima, infraestructura y cultura del sur de Chile.",
+      "image": "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1200&q=80",
+      "active": true,
+      "createdAt": "2026-12-28T04:35:48.665Z"
+    }
+  ]
+}

@@ -1,0 +1,190 @@
+---
+import '../../styles/global.css';
+import { getSession } from '../../lib/auth';
+
+const session = getSession(Astro.cookies);
+if (session) {
+  return Astro.redirect('/panel');
+}
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <title>Acceso al Panel — Canal 5</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      (() => {
+        if (localStorage.getItem('c5-theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
+  </head>
+  <body class="bg-surface text-on-surface font-body antialiased min-h-screen flex flex-col justify-center items-center px-4 py-12">
+    <div class="w-full max-w-md flex flex-col gap-6">
+      <div class="flex flex-col items-center gap-2 text-center">
+        <a href="/" class="inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+          <img src="/logo-canal5.png" alt="Canal 5 TV" class="h-12 w-auto object-contain" />
+          <span class="font-display text-headline-lg tracking-tight text-primary font-bold">CANAL 5</span>
+        </a>
+        <p class="font-body text-body-md text-on-surface-variant">
+          Panel de Administración Editorial
+        </p>
+      </div>
+
+      <div class="bg-surface-lowest border border-outline-variant rounded-md p-6 sm:p-8 shadow-sm flex flex-col gap-5">
+        <h1 class="font-headline text-headline-md text-on-surface">Iniciar sesión</h1>
+
+        <div
+          id="login-error"
+          role="alert"
+          class="hidden px-3.5 py-2.5 rounded bg-light-error-container text-light-on-error-container font-body text-body-sm border border-light-error/30"
+        ></div>
+
+        <form id="login-form" class="flex flex-col gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label for="email" class="font-label text-label-md text-on-surface">Correo electrónico</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="admin@canal5.tv"
+              class="w-full px-3.5 py-2.5 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md focus:outline-none focus:border-primary"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="password" class="font-label text-label-md text-on-surface">Contraseña</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="••••••••"
+              class="w-full px-3.5 py-2.5 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md focus:outline-none focus:border-primary"
+            />
+          </div>
+
+          <button
+            id="login-submit"
+            type="submit"
+            class="cursor-pointer mt-2 w-full py-2.5 px-4 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            Entrar al Panel
+          </button>
+        </form>
+      </div>
+
+      <!-- Quick Role Demo Credentials (1-click instant demo login) -->
+      <div class="bg-surface-low border border-outline-variant rounded-md p-4 flex flex-col gap-2.5">
+        <p class="font-label text-label-sm uppercase text-on-surface-variant">
+          Acceso Demo en 1 clic (elige un rol)
+        </p>
+        <div class="grid grid-cols-1 gap-2">
+          <button
+            type="button"
+            data-email="superadmin@canal5.tv"
+            data-pass="Canal5Super!"
+            class="quick-fill cursor-pointer flex items-center justify-between px-3 py-2.5 rounded bg-surface-lowest border border-outline-variant hover:border-secondary text-left transition-colors"
+          >
+            <span class="font-label text-label-md text-on-surface">Entrar como Super Admin</span>
+            <span class="font-body text-body-sm text-secondary">Control total →</span>
+          </button>
+          <button
+            type="button"
+            data-email="admin@canal5.tv"
+            data-pass="Canal5Admin!"
+            class="quick-fill cursor-pointer flex items-center justify-between px-3 py-2.5 rounded bg-surface-lowest border border-outline-variant hover:border-primary text-left transition-colors"
+          >
+            <span class="font-label text-label-md text-on-surface">Entrar como Admin</span>
+            <span class="font-body text-body-sm text-on-surface-variant">Gestión operativa →</span>
+          </button>
+          <button
+            type="button"
+            data-email="editor@canal5.tv"
+            data-pass="Canal5Editor!"
+            class="quick-fill cursor-pointer flex items-center justify-between px-3 py-2.5 rounded bg-surface-lowest border border-outline-variant hover:border-primary text-left transition-colors"
+          >
+            <span class="font-label text-label-md text-on-surface">Entrar como Editor</span>
+            <span class="font-body text-body-sm text-on-surface-variant">Noticias y tendencias →</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <a href="/" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">
+          ← Volver a la portada de Canal 5
+        </a>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById('login-form') as HTMLFormElement | null;
+      const errorBox = document.getElementById('login-error');
+      const emailInput = document.getElementById('email') as HTMLInputElement | null;
+      const passInput = document.getElementById('password') as HTMLInputElement | null;
+      const submitBtn = document.getElementById('login-submit') as HTMLButtonElement | null;
+
+      const performLogin = async (email: string, password: string) => {
+        if (!submitBtn) return;
+        errorBox?.classList.add('hidden');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Verificando...';
+
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            if (errorBox) {
+              errorBox.textContent = data.error || 'Error de autenticación.';
+              errorBox.classList.remove('hidden');
+            }
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Entrar al Panel';
+            return;
+          }
+          window.location.href = '/panel';
+        } catch {
+          if (errorBox) {
+            errorBox.textContent = 'No se pudo conectar con el servidor.';
+            errorBox.classList.remove('hidden');
+          }
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Entrar al Panel';
+        }
+      };
+
+      document.querySelectorAll<HTMLButtonElement>('.quick-fill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const email = btn.dataset.email ?? '';
+          const pass = btn.dataset.pass ?? '';
+          if (emailInput) emailInput.value = email;
+          if (passInput) passInput.value = pass;
+          performLogin(email, pass);
+        });
+      });
+
+      form?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!emailInput || !passInput) return;
+        performLogin(emailInput.value, passInput.value);
+      });
+    </script>
+  </body>
+</html>

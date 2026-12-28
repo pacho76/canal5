@@ -1,0 +1,185 @@
+---
+import { readPortalDb } from '../lib/portal-store';
+
+const db = await readPortalDb();
+const dynamicCategories = (db.categories ?? []).slice(0, 4);
+const navItems = [
+  { label: 'En Vivo', href: '/#en-vivo', active: true },
+  { label: 'Programas', href: '/programas' },
+  { label: 'Entrevistas', href: '/entrevistas' },
+  ...dynamicCategories.map((c) => ({ label: c.name, href: `/#noticias` })),
+  { label: 'Quiénes Somos', href: '/quienes-somos' },
+  { label: 'Contáctenos', href: '/contacto' },
+];
+
+const pathname = Astro.url.pathname;
+const isEntrevistas = pathname.startsWith('/entrevistas');
+const isProgramas = pathname.startsWith('/programas');
+const isQuienesSomos = pathname.startsWith('/quienes-somos');
+const isContacto = pathname.startsWith('/contacto');
+---
+
+<header id="site-header" class="sticky top-0 z-30 bg-surface/90 backdrop-blur-md border-b border-outline-variant transition-shadow duration-200">
+  <div class="max-w-[1280px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-6">
+    <!-- Logo Left -->
+    <a
+      href="/"
+      class="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm shrink-0"
+    >
+      <img src="/logo-canal5.png" alt="Canal 5 TV" class="h-12 w-auto object-contain" />
+      <div class="flex flex-col leading-none">
+        <span class="font-display text-headline-md tracking-tight text-primary font-bold leading-none">CANAL 5</span>
+        <span class="font-label text-[10px] uppercase tracking-[0.16em] text-brand-blue dark:text-dark-primary font-semibold mt-0.5">Puerto Montt</span>
+      </div>
+    </a>
+
+    <!-- Navigation Menu Right -->
+    <div class="flex items-center gap-3 sm:gap-5">
+      <nav aria-label="Menú principal" class="hidden md:block">
+        <ul class="flex items-center gap-5 lg:gap-6">
+          {navItems.map((item) => {
+            const isActive =
+              item.href === '/entrevistas'
+                ? isEntrevistas
+                : item.href === '/programas'
+                  ? isProgramas
+                  : item.href === '/quienes-somos'
+                    ? isQuienesSomos
+                    : item.href === '/contacto'
+                      ? isContacto
+                      : !isEntrevistas && !isProgramas && !isQuienesSomos && !isContacto && pathname === '/' && item.active;
+            return (
+              <li>
+                <a
+                  href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  class:list={[
+                    'font-label text-label-lg transition-colors duration-state-change',
+                    isActive
+                      ? 'text-secondary border-b-2 border-secondary pb-1'
+                      : 'text-on-surface-variant hover:text-on-surface',
+                  ]}
+                >
+                  {item.label}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <!-- Admin Panel Link -->
+      <a
+        href="/panel"
+        class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-blue/10 text-brand-blue border border-brand-blue/20 hover:bg-brand-blue hover:text-white dark:bg-brand-blue/30 dark:text-white dark:border-brand-blue/50 transition-colors duration-state-change font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+        <span>Acceso</span>
+      </a>
+
+      <!-- Theme Toggle -->
+      <button
+        id="theme-toggle"
+        type="button"
+        aria-label="Cambiar modo de color"
+        class="cursor-pointer inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container text-on-surface hover:bg-outline-variant/40 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <svg id="icon-sun" class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+        <svg id="icon-moon" class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+      </button>
+
+      <!-- Mobile Menu Button -->
+      <button
+        id="mobile-menu-btn"
+        type="button"
+        aria-label="Abrir menú de navegación"
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+        class="cursor-pointer md:hidden inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container text-on-surface hover:bg-outline-variant/40 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" x2="20" y1="6" y2="6" />
+          <line x1="4" x2="20" y1="12" y2="12" />
+          <line x1="4" x2="20" y1="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Navigation Drawer -->
+  <nav
+    id="mobile-nav"
+    aria-label="Menú móvil"
+    class="hidden md:hidden border-t border-outline-variant bg-surface-low px-4 py-4"
+  >
+    <ul class="flex flex-col gap-3">
+      {navItems.map((item) => (
+        <li>
+          <a
+            href={item.href}
+            class:list={[
+              'block py-1.5 font-label text-label-lg transition-colors duration-state-change',
+              item.active ? 'text-secondary font-semibold' : 'text-on-surface-variant hover:text-on-surface',
+            ]}
+          >
+            {item.label}
+          </a>
+        </li>
+      ))}
+      <li class="pt-2 border-t border-outline-variant">
+        <a
+          href="/panel"
+          class="inline-flex items-center gap-2 py-1.5 font-label text-label-lg text-secondary font-semibold"
+        >
+          Acceso →
+        </a>
+      </li>
+    </ul>
+  </nav>
+</header>
+
+<script>
+  const siteHeader = document.getElementById('site-header');
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!siteHeader) return;
+      siteHeader.classList.toggle('shadow-md', window.scrollY > 16);
+    },
+    { passive: true }
+  );
+
+  const themeBtn = document.getElementById('theme-toggle');
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const root = document.documentElement;
+      const isDark = root.classList.toggle('dark');
+      localStorage.setItem('c5-theme', isDark ? 'dark' : 'light');
+    });
+  }
+
+  const mobileBtn = document.getElementById('mobile-menu-btn');
+  const mobileNav = document.getElementById('mobile-nav');
+  if (mobileBtn && mobileNav) {
+    mobileBtn.addEventListener('click', () => {
+      const isOpen = !mobileNav.classList.contains('hidden');
+      mobileNav.classList.toggle('hidden');
+      mobileBtn.setAttribute('aria-expanded', String(!isOpen));
+    });
+
+    mobileNav.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => {
+        mobileNav.classList.add('hidden');
+        mobileBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+  }
+</script>

@@ -1,0 +1,125 @@
+---
+import { readPortalDb } from '../lib/portal-store';
+
+const db = await readPortalDb();
+const settings = db.settings;
+
+const rawWhatsapp = (settings.whatsapp || '').trim();
+const whatsappHref = rawWhatsapp
+  ? rawWhatsapp.startsWith('http')
+    ? rawWhatsapp
+    : `https://wa.me/${rawWhatsapp.replace(/[^0-9]/g, '')}`
+  : '';
+---
+
+<footer class="border-t border-outline-variant bg-surface-low">
+  <div class="max-w-[1280px] mx-auto px-4 sm:px-8 py-12">
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-8">
+      <!-- Brand Column -->
+      <div class="sm:col-span-2 md:col-span-4 flex flex-col gap-3">
+        <a
+          href="#top"
+          class="inline-flex items-center gap-2.5 w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+        >
+          <img src="/logo-canal5.png" alt="Canal 5 TV" class="h-12 w-auto object-contain" />
+          <div class="flex flex-col leading-none">
+            <span class="font-display text-headline-md tracking-tight text-primary font-bold leading-none">{settings.siteName}</span>
+            <span class="font-label text-[10px] uppercase tracking-[0.16em] text-brand-blue dark:text-dark-primary font-semibold mt-0.5">Puerto Montt</span>
+          </div>
+        </a>
+        <p class="font-body text-body-sm text-on-surface-variant max-w-xs text-pretty">
+          {settings.footerDescription}
+        </p>
+        {settings.email && (
+          <a href={`mailto:${settings.email}`} class="font-body text-body-sm text-brand-blue dark:text-dark-primary hover:underline w-fit">
+            {settings.email}
+          </a>
+        )}
+      </div>
+
+      <!-- Organization Links -->
+      <div class="md:col-span-2 flex flex-col gap-3">
+        <h3 class="font-label text-label-md uppercase text-on-surface">Organización</h3>
+        <ul class="flex flex-col gap-2">
+          <li><a href="/#en-vivo" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Señal en Vivo</a></li>
+          <li><a href="/programas" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Programas</a></li>
+          <li><a href="/entrevistas" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Entrevistas</a></li>
+          <li><a href="/quienes-somos" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Quiénes Somos</a></li>
+          <li><a href="/contacto" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Contáctenos</a></li>
+          <li><a href="/panel" class="font-body text-body-sm text-secondary hover:underline transition-colors duration-state-change">Acceso</a></li>
+        </ul>
+      </div>
+
+      <!-- Desks & Archive -->
+      <div class="md:col-span-3 flex flex-col gap-3">
+        <h3 class="font-label text-label-md uppercase text-on-surface">Secciones</h3>
+        <ul class="flex flex-col gap-2">
+          {(db.categories ?? []).slice(0, 4).map((cat) => (
+            <li>
+              <a href="/#noticias" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                {cat.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <!-- Contact & Reader Services -->
+      <div class="md:col-span-3 flex flex-col gap-3">
+        <h3 class="font-label text-label-md uppercase text-on-surface">Conectar</h3>
+        <ul class="flex flex-col gap-2">
+          {settings.email && (
+            <li><a href={`mailto:${settings.email}`} class="font-body text-body-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Email: {settings.email}</a></li>
+          )}
+          {whatsappHref && (
+            <li><a href={whatsappHref} target="_blank" rel="noopener noreferrer" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">WhatsApp Directo</a></li>
+          )}
+          {settings.facebook && (
+            <li><a href={settings.facebook} target="_blank" rel="noopener noreferrer" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Facebook</a></li>
+          )}
+          {settings.instagram && (
+            <li><a href={settings.instagram} target="_blank" rel="noopener noreferrer" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Instagram</a></li>
+          )}
+          {settings.youtube && (
+            <li><a href={settings.youtube} target="_blank" rel="noopener noreferrer" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">YouTube</a></li>
+          )}
+        </ul>
+      </div>
+    </div>
+
+    <!-- Bottom Copyright & Social Row -->
+    <div class="mt-10 pt-6 border-t border-outline-variant flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="font-body text-body-sm text-on-surface-variant">{settings.copyright}</span>
+      </div>
+
+      <div class="flex items-center gap-4" aria-label="Redes sociales">
+        {settings.facebook && (
+          <a href={settings.facebook} target="_blank" rel="noopener noreferrer" aria-label="Canal 5 en Facebook" class="text-on-surface-variant hover:text-brand-blue transition-colors duration-state-change">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/></svg>
+          </a>
+        )}
+        {settings.instagram && (
+          <a href={settings.instagram} target="_blank" rel="noopener noreferrer" aria-label="Canal 5 en Instagram" class="text-on-surface-variant hover:text-brand-blue transition-colors duration-state-change">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+          </a>
+        )}
+        {settings.youtube && (
+          <a href={settings.youtube} target="_blank" rel="noopener noreferrer" aria-label="Canal 5 en YouTube" class="text-on-surface-variant hover:text-brand-blue transition-colors duration-state-change">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          </a>
+        )}
+        {whatsappHref && (
+          <a href={whatsappHref} target="_blank" rel="noopener noreferrer" aria-label="Canal 5 en WhatsApp" class="text-on-surface-variant hover:text-brand-blue transition-colors duration-state-change">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m5.81 14.08c-.24.68-1.41 1.31-1.95 1.39-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-3 0-1.42.75-2.13 1.01-2.42.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.14.26.1 1.69.8 1.98.94.29.14.48.22.55.34.07.12.07.69-.17 1.37Z"/></svg>
+          </a>
+        )}
+        {settings.email && (
+          <a href={`mailto:${settings.email}`} aria-label="Email de Canal 5" class="text-on-surface-variant hover:text-brand-blue transition-colors duration-state-change">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          </a>
+        )}
+      </div>
+    </div>
+  </div>
+</footer>

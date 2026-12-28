@@ -1,0 +1,55 @@
+---
+import type { Article } from '../data/news';
+
+interface Props {
+  article: Article;
+  index?: number;
+}
+
+const { article, index = 0 } = Astro.props;
+const revealDelay = Math.min(index * 70, 350);
+---
+
+<a
+  href={`/noticias/${article.slug}`}
+  data-category={article.category}
+  data-reveal
+  data-reveal-delay={String(revealDelay)}
+  class="article-card group flex flex-col bg-surface-lowest rounded-md border border-outline-variant hover:border-primary hover:-translate-y-1 hover:shadow-lg transition-all duration-300 ease-out overflow-hidden h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+>
+  <div class="relative w-full aspect-video bg-surface-container overflow-hidden">
+    <img
+      src={article.image}
+      alt={article.imageAlt}
+      loading="lazy"
+      class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]"
+    />
+    {article.youtubeUrl && (
+      <span
+        aria-label="Incluye video"
+        class="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-light-primary/85 text-light-on-primary font-label text-label-sm"
+      >
+        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <polygon points="6 4 20 12 6 20 6 4" />
+        </svg>
+        Video
+      </span>
+    )}
+  </div>
+  <div class="p-4 flex flex-col gap-2.5 flex-1">
+    <header class="flex flex-col gap-1">
+      <span class="font-label text-label-sm uppercase text-secondary">{article.categoryLabel}</span>
+      <h3 class="font-headline text-title-md text-on-surface group-hover:text-secondary transition-colors duration-state-change text-balance">
+        {article.title}
+      </h3>
+    </header>
+    <p class="font-body text-body-sm text-on-surface-variant text-pretty line-clamp-3">{article.summary}</p>
+    <footer class="mt-auto pt-2.5 border-t border-outline-variant flex items-center justify-between text-on-surface-variant">
+      <span class="font-body text-body-sm">{article.author}</span>
+      <span class="font-label text-label-sm tabular-nums inline-flex items-center gap-1 group-hover:text-secondary transition-colors">
+        {article.readTime}
+        <span aria-hidden="true" class="inline-block transition-transform duration-200 group-hover:translate-x-1">→</span>
+      </span>
+    </footer>
+  </div>
+</a>

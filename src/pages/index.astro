@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LiveHero from '../components/LiveHero.astro';
+import DispatchesSection from '../components/DispatchesSection.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { readPortalDb } from '../lib/portal-store';
+
+const db = await readPortalDb();
+const publishedArticles = db.articles.filter((a) => a.status === 'published');
+---
+
+<BaseLayout title={`${db.settings.siteName} — ${db.settings.tagline}`}>
+  <div class="max-w-[1280px] mx-auto px-4 sm:px-8 pt-4">
+    <AdSlot slot="hero_top" />
+  </div>
+  <LiveHero liveBroadcast={db.liveBroadcast} trendingTopics={db.trending} />
+  <div class="max-w-[1280px] mx-auto px-4 sm:px-8 pt-8">
+    <AdSlot slot="home_between" />
+  </div>
+  <DispatchesSection articles={publishedArticles} categories={db.categories} />
+</BaseLayout>

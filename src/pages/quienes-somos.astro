@@ -1,0 +1,76 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { readPortalDb } from '../lib/portal-store';
+
+const db = await readPortalDb();
+const about = db.about!;
+const historyParagraphs = about.history
+  .split(/\n+/)
+  .map((p) => p.trim())
+  .filter(Boolean);
+---
+
+<BaseLayout title={`Quiénes Somos — ${db.settings.siteName} Puerto Montt`} description={about.subtitle}>
+  <section class="max-w-[1280px] mx-auto px-4 sm:px-8 pt-6 sm:pt-10 pb-14 flex flex-col gap-10">
+
+    <!-- Institutional Header Banner -->
+    <div data-reveal class="rounded-md overflow-hidden border border-outline-variant bg-brand-blue text-white p-6 sm:p-10 flex flex-col gap-3">
+      <span class="font-label text-label-md uppercase tracking-widest text-white/80">
+        {about.foundedYear || 'Canal 5 · Puerto Montt'}
+      </span>
+      <h1 class="font-display text-[32px] leading-[1.2] sm:text-display-lg text-white text-balance">
+        {about.headline}
+      </h1>
+      <p class="font-body text-body-lg text-white/85 max-w-2xl text-pretty">
+        {about.subtitle}
+      </p>
+    </div>
+
+    <!-- Image + History 2-Column Split -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+      <div data-reveal="scale" class="lg:col-span-5">
+        <figure class="rounded-md overflow-hidden border border-outline-variant bg-surface-container shadow-sm">
+          <img
+            src={about.image}
+            alt={about.headline}
+            class="w-full aspect-[4/3] object-cover"
+          />
+        </figure>
+      </div>
+
+      <div data-reveal="right" class="lg:col-span-7 flex flex-col gap-5">
+        <span class="font-label text-label-md uppercase text-secondary">Nuestra Trayectoria</span>
+        <h2 class="font-headline text-headline-md text-on-surface">Historia de {db.settings.siteName}</h2>
+        <div class="flex flex-col gap-4">
+          {historyParagraphs.map((paragraph) => (
+            <p class="font-body text-body-lg text-on-surface-variant leading-relaxed text-pretty">
+              {paragraph}
+            </p>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <!-- Mission & Vision Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-outline-variant">
+      <div data-reveal class="bg-surface-low border border-outline-variant rounded-md overflow-hidden flex flex-col">
+        <div class="bg-brand-blue text-white px-6 py-3.5">
+          <h3 class="font-headline text-headline-sm text-white">Nuestra Misión</h3>
+        </div>
+        <p class="p-6 font-body text-body-md text-on-surface-variant leading-relaxed text-pretty">
+          {about.mission}
+        </p>
+      </div>
+
+      <div data-reveal data-reveal-delay="80" class="bg-surface-low border border-outline-variant rounded-md overflow-hidden flex flex-col">
+        <div class="bg-brand-blue text-white px-6 py-3.5">
+          <h3 class="font-headline text-headline-sm text-white">Nuestra Visión</h3>
+        </div>
+        <p class="p-6 font-body text-body-md text-on-surface-variant leading-relaxed text-pretty">
+          {about.vision}
+        </p>
+      </div>
+    </div>
+
+  </section>
+</BaseLayout>

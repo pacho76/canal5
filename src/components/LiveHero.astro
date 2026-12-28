@@ -1,0 +1,435 @@
+---
+import { LIVE_BROADCAST, TRENDING_TOPICS, type TrendingItem } from '../data/news';
+import type { LiveBroadcastConfig } from '../lib/portal-store';
+import AdSlot from './AdSlot.astro';
+
+interface Props {
+  liveBroadcast?: Partial<LiveBroadcastConfig>;
+  trendingTopics?: TrendingItem[];
+}
+
+const {
+  liveBroadcast = LIVE_BROADCAST,
+  trendingTopics = TRENDING_TOPICS,
+} = Astro.props;
+
+const broadcast = { ...LIVE_BROADCAST, ...liveBroadcast };
+---
+
+<section id="en-vivo" class="relative overflow-hidden max-w-[1280px] mx-auto px-4 sm:px-8 pt-4 sm:pt-8 pb-8 sm:pb-12 border-b border-outline-variant">
+  <!-- Subtle Parallax Ambient Accent -->
+  <div
+    data-parallax="-0.06"
+    aria-hidden="true"
+    class="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-secondary/5 blur-3xl -z-10"
+  ></div>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+    <!-- Left Column (75% width / 9 cols): Native HLS Live Video Player -->
+    <div data-reveal="scale" data-reveal-delay="40" class="lg:col-span-9 flex flex-col gap-4">
+      <div
+        id="live-player-container"
+        class="relative rounded-md overflow-hidden bg-brand-blue border border-outline-variant shadow-sm flex flex-col"
+      >
+        <!-- 16:9 Native Video Viewport -->
+        <div class="relative aspect-video w-full bg-black group">
+          <video
+            id="live-video"
+            data-hls-url={broadcast.hlsUrl}
+            playsinline
+            autoplay
+            class="w-full h-full object-contain bg-black cursor-pointer"
+          ></video>
+
+          <!-- Buffering Spinner -->
+          <div
+            id="loading-overlay"
+            class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/40 transition-opacity duration-state-change"
+          >
+            <div class="w-10 h-10 rounded-full border-2 border-white/25 border-t-light-secondary animate-spin" aria-label="Cargando señal en vivo"></div>
+          </div>
+
+          <!-- Paused Overlay -->
+          <div
+            id="paused-overlay"
+            class="hidden absolute inset-0 bg-light-primary/80 backdrop-blur-xs flex flex-col items-center justify-center gap-4 p-6 text-center"
+          >
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-light-on-primary font-label text-label-sm uppercase tracking-wider">
+              Transmisión en pausa
+            </span>
+            <button
+              id="resume-overlay-btn"
+              type="button"
+              class="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-light-secondary text-light-on-secondary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-on-primary"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+              Reanudar en vivo
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Modern Player Control Bar -->
+        <div class="bg-brand-blue border-t border-white/15 px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-3">
+          <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+            <button
+              id="play-toggle"
+              type="button"
+              aria-label="Pausar transmisión en vivo"
+              class="cursor-pointer inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 min-h-[36px] rounded-full bg-light-surface-container-lowest text-light-primary hover:bg-light-surface-container transition-colors duration-state-change font-label text-label-sm sm:text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-on-primary"
+            >
+              <svg id="play-icon-pause" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </svg>
+              <svg id="play-icon-play" class="w-4 h-4 shrink-0 hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+              <span id="play-label">Pausar</span>
+            </button>
+
+            <button
+              id="mute-toggle"
+              type="button"
+              aria-label="Silenciar audio"
+              aria-pressed="false"
+              class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-full bg-white/10 text-light-on-primary hover:bg-white/20 transition-colors duration-state-change font-label text-label-sm sm:text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-on-primary"
+            >
+              <svg id="mute-icon-on" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+              <svg id="mute-icon-off" class="w-4 h-4 shrink-0 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <line x1="22" x2="16" y1="9" y2="15" />
+                <line x1="16" x2="22" y1="9" y2="15" />
+              </svg>
+              <span id="mute-label" class="hidden sm:inline">Silenciar</span>
+            </button>
+
+            <!-- Volume Slider -->
+            <div class="hidden sm:flex items-center gap-2 ml-1">
+              <input
+                id="volume-slider"
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value="1"
+                aria-label="Control de volumen"
+                class="w-20 h-1 accent-light-secondary cursor-pointer"
+              />
+            </div>
+
+            <span class="hidden md:inline font-label text-label-sm text-light-on-primary/70 ml-1">
+              Señal en Directo
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              id="reload-stream"
+              type="button"
+              aria-label="Sincronizar con la señal en vivo"
+              class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-light-on-primary/85 hover:text-light-on-primary hover:bg-white/10 transition-colors duration-state-change font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-on-primary"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+              <span class="hidden sm:inline">En vivo</span>
+            </button>
+
+            <button
+              id="pip-toggle"
+              type="button"
+              title="Mini reproductor flotante (Picture-in-Picture)"
+              aria-label="Abrir mini reproductor flotante"
+              aria-pressed="false"
+              class="cursor-pointer inline-flex items-center justify-center w-8 h-8 rounded text-light-on-primary hover:bg-white/15 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-on-primary"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4" />
+                <rect width="10" height="7" x="12" y="13" rx="2" fill="currentColor" />
+              </svg>
+            </button>
+
+            <button
+              id="fullscreen-toggle"
+              type="button"
+              aria-label="Pantalla completa"
+              class="cursor-pointer inline-flex items-center justify-center w-8 h-8 rounded text-light-on-primary hover:bg-white/15 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-on-primary"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+                <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+                <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+                <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Broadcast Headline & Deck -->
+      <div class="flex flex-col gap-3 pt-2">
+        <div class="flex items-center gap-3">
+          <span class="font-label text-label-md uppercase text-secondary">{broadcast.eyebrow}</span>
+          <span class="font-label text-label-sm text-on-surface-variant tabular-nums">{broadcast.updatedAt}</span>
+        </div>
+        <h1 class="font-display text-[28px] leading-[1.24] sm:text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
+          {broadcast.headline}
+        </h1>
+        <p class="font-body text-body-md sm:text-body-lg text-on-surface-variant max-w-prose text-pretty leading-relaxed">
+          {broadcast.deck}
+        </p>
+      </div>
+    </div>
+
+    <!-- Right Column (25% width / 3 cols): Related Content & Trending Topics -->
+    <aside data-reveal="right" data-reveal-delay="120" class="lg:col-span-3 bg-surface-low rounded-md border border-outline-variant overflow-hidden flex flex-col">
+      <div class="bg-brand-blue text-white px-5 py-3.5 flex items-center justify-between">
+        <h2 class="font-headline text-headline-sm text-white">Tendencias</h2>
+      </div>
+
+      <ul class="p-5 divide-y divide-outline-variant">
+        {trendingTopics.map((topic, idx) => (
+          <li data-reveal data-reveal-delay={String(160 + idx * 60)} class="py-3.5 first:pt-0 last:pb-0">
+            <a
+              href={topic.href}
+              class="group flex flex-col gap-1.5 hover:translate-x-1 transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class:list={[
+                    'font-label text-label-sm uppercase',
+                    topic.highlight ? 'text-secondary' : 'text-on-surface-variant',
+                  ]}
+                >
+                  {topic.rank} · {topic.category}
+                </span>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums">{topic.timeAgo}</span>
+              </div>
+              <span class="font-title text-title-sm text-on-surface group-hover:text-secondary transition-colors duration-state-change text-pretty">
+                {topic.title}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <AdSlot slot="sidebar_live" class="px-5 pb-5 pt-3 border-t border-outline-variant" />
+    </aside>
+
+  </div>
+</section>
+
+<script>
+  import Hls from 'hls.js';
+
+  const video = document.getElementById('live-video') as HTMLVideoElement | null;
+  const loadingOverlay = document.getElementById('loading-overlay');
+  const pausedOverlay = document.getElementById('paused-overlay');
+  const resumeOverlayBtn = document.getElementById('resume-overlay-btn');
+
+  const playBtn = document.getElementById('play-toggle');
+  const iconPause = document.getElementById('play-icon-pause');
+  const iconPlay = document.getElementById('play-icon-play');
+  const playLabel = document.getElementById('play-label');
+
+  const muteBtn = document.getElementById('mute-toggle');
+  const iconMuteOn = document.getElementById('mute-icon-on');
+  const iconMuteOff = document.getElementById('mute-icon-off');
+  const muteLabel = document.getElementById('mute-label');
+  const volumeSlider = document.getElementById('volume-slider') as HTMLInputElement | null;
+
+  const reloadBtn = document.getElementById('reload-stream');
+  const pipBtn = document.getElementById('pip-toggle');
+  const fsBtn = document.getElementById('fullscreen-toggle');
+  const playerContainer = document.getElementById('live-player-container');
+
+  let hlsInstance: Hls | null = null;
+
+  const syncPlayUI = (playing: boolean) => {
+    pausedOverlay?.classList.toggle('hidden', playing);
+    iconPause?.classList.toggle('hidden', !playing);
+    iconPlay?.classList.toggle('hidden', playing);
+    if (playLabel) playLabel.textContent = playing ? 'Pausar' : 'Reanudar';
+    playBtn?.setAttribute('aria-label', playing ? 'Pausar transmisión en vivo' : 'Reanudar transmisión en vivo');
+  };
+
+  const syncMuteUI = (muted: boolean) => {
+    iconMuteOn?.classList.toggle('hidden', muted);
+    iconMuteOff?.classList.toggle('hidden', !muted);
+    if (muteLabel) muteLabel.textContent = muted ? 'Activar audio' : 'Silenciar';
+    muteBtn?.setAttribute('aria-pressed', String(muted));
+    muteBtn?.setAttribute('aria-label', muted ? 'Activar audio' : 'Silenciar audio');
+    if (volumeSlider && video) {
+      volumeSlider.value = muted ? '0' : String(video.volume || 1);
+    }
+  };
+
+  const attemptAutoplay = async () => {
+    if (!video) return;
+    try {
+      video.muted = false;
+      await video.play();
+      syncMuteUI(false);
+      syncPlayUI(true);
+    } catch {
+      // Browser blocked unmuted autoplay: fall back to muted autoplay so video starts instantly
+      video.muted = true;
+      try {
+        await video.play();
+        syncMuteUI(true);
+        syncPlayUI(true);
+      } catch {
+        syncPlayUI(false);
+      }
+    }
+  };
+
+  if (video) {
+    const hlsUrl = video.dataset.hlsUrl ?? '';
+
+    video.addEventListener('playing', () => {
+      loadingOverlay?.classList.add('opacity-0');
+      syncPlayUI(true);
+    });
+    video.addEventListener('waiting', () => {
+      loadingOverlay?.classList.remove('opacity-0');
+    });
+    video.addEventListener('pause', () => syncPlayUI(false));
+
+    video.addEventListener('click', () => {
+      if (video.paused) {
+        video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    });
+
+    if (Hls.isSupported()) {
+      hlsInstance = new Hls({
+        enableWorker: true,
+        lowLatencyMode: true,
+        backBufferLength: 30,
+      });
+      hlsInstance.loadSource(hlsUrl);
+      hlsInstance.attachMedia(video);
+      hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+        attemptAutoplay();
+      });
+      hlsInstance.on(Hls.Events.ERROR, (_event, data) => {
+        if (data.fatal) {
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+            hlsInstance?.startLoad();
+          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+            hlsInstance?.recoverMediaError();
+          }
+        }
+      });
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = hlsUrl;
+      video.addEventListener('loadedmetadata', () => {
+        attemptAutoplay();
+      });
+    }
+  }
+
+  playBtn?.addEventListener('click', () => {
+    if (!video) return;
+    if (video.paused) {
+      if (hlsInstance?.liveSyncPosition) {
+        video.currentTime = hlsInstance.liveSyncPosition;
+      }
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  });
+
+  resumeOverlayBtn?.addEventListener('click', () => {
+    if (!video) return;
+    if (hlsInstance?.liveSyncPosition) {
+      video.currentTime = hlsInstance.liveSyncPosition;
+    }
+    video.play().catch(() => {});
+  });
+
+  muteBtn?.addEventListener('click', () => {
+    if (!video) return;
+    video.muted = !video.muted;
+    if (!video.muted && video.volume === 0) {
+      video.volume = 1;
+    }
+    syncMuteUI(video.muted);
+  });
+
+  volumeSlider?.addEventListener('input', () => {
+    if (!video || !volumeSlider) return;
+    const val = parseFloat(volumeSlider.value);
+    video.volume = val;
+    video.muted = val === 0;
+    syncMuteUI(video.muted);
+  });
+
+  reloadBtn?.addEventListener('click', () => {
+    if (!video) return;
+    if (hlsInstance?.liveSyncPosition) {
+      video.currentTime = hlsInstance.liveSyncPosition;
+    } else {
+      hlsInstance?.startLoad();
+    }
+    video.play().catch(() => {});
+  });
+
+  const syncPipUI = (active: boolean) => {
+    pipBtn?.setAttribute('aria-pressed', String(active));
+    pipBtn?.setAttribute(
+      'aria-label',
+      active ? 'Cerrar mini reproductor flotante' : 'Abrir mini reproductor flotante'
+    );
+    pipBtn?.classList.toggle('bg-white/25', active);
+  };
+
+  video?.addEventListener('enterpictureinpicture', () => syncPipUI(true));
+  video?.addEventListener('leavepictureinpicture', () => syncPipUI(false));
+
+  pipBtn?.addEventListener('click', async () => {
+    if (!video) return;
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+        return;
+      }
+      if (document.pictureInPictureEnabled && typeof video.requestPictureInPicture === 'function') {
+        await video.requestPictureInPicture();
+        return;
+      }
+    } catch {
+      // Fallback below if native PiP is unavailable or blocked
+    }
+
+    if (playerContainer) {
+      const isFloating = playerContainer.classList.toggle('fixed');
+      playerContainer.classList.toggle('bottom-5', isFloating);
+      playerContainer.classList.toggle('right-5', isFloating);
+      playerContainer.classList.toggle('z-50', isFloating);
+      playerContainer.classList.toggle('w-80', isFloating);
+      playerContainer.classList.toggle('sm:w-96', isFloating);
+      playerContainer.classList.toggle('shadow-2xl', isFloating);
+      syncPipUI(isFloating);
+    }
+  });
+
+  fsBtn?.addEventListener('click', () => {
+    if (!playerContainer) return;
+    if (!document.fullscreenElement) {
+      playerContainer.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+</script>

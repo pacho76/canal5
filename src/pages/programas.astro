@@ -1,0 +1,67 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { readPortalDb } from '../lib/portal-store';
+
+const db = await readPortalDb();
+const programs = (db.programs ?? []).filter((p) => p.active);
+---
+
+<BaseLayout title={`Programas — ${db.settings.siteName} Puerto Montt`} description="Parrilla de programas de Canal 5 Puerto Montt.">
+  <section class="max-w-[1280px] mx-auto px-4 sm:px-8 pt-6 sm:pt-10 pb-14 flex flex-col gap-8">
+    <div data-reveal class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-outline-variant pb-5">
+      <div class="flex flex-col gap-1">
+        <span class="font-label text-label-md uppercase text-secondary">Canal 5 · Puerto Montt</span>
+        <h1 class="font-display text-[32px] leading-[36px] sm:text-headline-lg text-on-surface">
+          Nuestros Programas
+        </h1>
+      </div>
+      <a
+        href="/#en-vivo"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-blue text-white font-label text-label-md hover:opacity-90 transition-opacity w-fit"
+      >
+        <span class="w-2 h-2 rounded-full bg-secondary animate-pulse" aria-hidden="true"></span>
+        <span>Ver Señal en Vivo</span>
+      </a>
+    </div>
+
+    {programs.length === 0 ? (
+      <div class="bg-surface-low border border-outline-variant rounded-md p-10 text-center font-body text-body-lg text-on-surface-variant">
+        Aún no hay programas publicados. Agrégalos desde el panel de Acceso en la sección Programas.
+      </div>
+    ) : (
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch">
+        {programs.map((prog, idx) => (
+          <article
+            data-reveal
+            data-reveal-delay={String(Math.min(idx * 70, 350))}
+            class="group flex flex-col bg-surface-lowest rounded-md border border-outline-variant hover:border-brand-blue hover:-translate-y-1 hover:shadow-lg transition-all duration-300 overflow-hidden"
+          >
+            <div class="relative w-full aspect-video bg-surface-container overflow-hidden">
+              <img
+                src={prog.image}
+                alt={prog.title}
+                loading="lazy"
+                class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+              />
+              <span class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded bg-brand-blue/95 text-white font-label text-label-sm">
+                {prog.schedule}
+              </span>
+            </div>
+
+            <div class="p-6 flex flex-col gap-2.5 flex-1">
+              <span class="font-label text-label-sm uppercase text-secondary">
+                {prog.host || 'Canal 5 Puerto Montt'}
+              </span>
+              <h2 class="font-headline text-headline-sm text-on-surface group-hover:text-brand-blue transition-colors text-balance">
+                {prog.title}
+              </h2>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty flex-1">
+                {prog.description}
+              </p>
+            </div>
+          </article>
+        ))}
+      </div>
+    )}
+  </section>
+</BaseLayout>

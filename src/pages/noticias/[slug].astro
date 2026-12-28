@@ -1,0 +1,597 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import { extractYouTubeId, readPortalDb } from '../../lib/portal-store';
+
+const { slug } = Astro.params;
+const db = await readPortalDb();
+const article = db.articles.find((a) => a.slug === slug && a.status === 'published');
+
+if (!article) {
+  return Astro.redirect('/');
+}
+
+const youtubeId = article.youtubeUrl ? extractYouTubeId(article.youtubeUrl) : null;
+const gallery = article.gallery ?? [];
+
+const relatedArticles = db.articles
+  .filter((a) => a.status === 'published' && a.id !== article.id)
+  .slice(0, 4);
+
+const formattedDate = new Date(article.createdAt).toLocaleDateString('es-ES', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+const authorInitials = article.author
+  .split(' ')
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((n) => n[0]?.toUpperCase() ?? '')
+  .join('');
+
+const blocks = article.content
+  .split(/\n\n+/)
+  .map((b) => b.trim())
+  .filter(Boolean);
+---
+
+<BaseLayout title={`${article.title} — ${db.settings.siteName}`} description={article.summary} image={article.image}>
+  <article class="max-w-[1280px] mx-auto px-4 sm:px-8 pt-6 pb-14 flex flex-col gap-8">
+
+    <!-- Top Breadcrumb -->
+    <nav
+      aria-label="Ruta de navegación"
+      data-reveal
+      class="flex items-center gap-2 font-label text-label-sm uppercase tracking-wider text-on-surface-variant"
+    >
+      <a href="/#noticias" class="inline-flex items-center gap-1.5 hover:text-on-surface transition-colors">
+        <span aria-hidden="true">←</span>
+        <span>Últimas Noticias</span>
+      </a>
+      <span aria-hidden="true">/</span>
+      <span class="text-secondary font-semibold">{article.categoryLabel}</span>
+    </nav>
+
+    <!-- Full-Width Hero Media (Video Player if YouTube exists, else Cover Image) -->
+    <div data-reveal="scale" data-reveal-delay="40" class="flex flex-col gap-2">
+      {youtubeId ? (
+        <div
+          id="note-player-container"
+          class="relative rounded-md overflow-hidden bg-light-primary border border-outline-variant shadow-sm flex flex-col"
+        >
+          <div class="relative aspect-video max-h-[580px] w-full bg-black">
+            <div id="yt-player" data-video-id={youtubeId} class="absolute inset-0 w-full h-full"></div>
+          </div>
+
+          <!-- Canal 5 Bottom Player Control Bar -->
+          <div class="bg-brand-blue border-t border-white/15 px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-3">
+            <div class="flex items-center gap-1.5 sm:gap-2.5">
+              <button
+                id="yt-play-toggle"
+                type="button"
+                aria-label="Reproducir o pausar video"
+                class="cursor-pointer inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 min-h-[36px] rounded-full bg-light-surface-container-lowest text-light-primary hover:bg-light-surface-container transition-colors duration-state-change font-label text-label-sm sm:text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-on-primary"
+              >
+                <svg id="yt-icon-play" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+                <svg id="yt-icon-pause" class="w-4 h-4 shrink-0 hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="4" width="4" height="16" rx="1" />
+                  <rect x="14" y="4" width="4" height="16" rx="1" />
+                </svg>
+                <span id="yt-play-label">Reproducir</span>
+              </button>
+
+              <button
+                id="yt-mute-toggle"
+                type="button"
+                aria-label="Silenciar o activar audio"
+                aria-pressed="false"
+                class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-full bg-white/10 text-light-on-primary hover:bg-white/20 transition-colors duration-state-change font-label text-label-sm sm:text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-on-primary"
+              >
+                <svg id="yt-mute-on" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </svg>
+                <svg id="yt-mute-off" class="w-4 h-4 shrink-0 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <line x1="22" x2="16" y1="9" y2="15" />
+                  <line x1="16" x2="22" y1="9" y2="15" />
+                </svg>
+                <span id="yt-mute-label" class="hidden sm:inline">Silenciar</span>
+              </button>
+
+              <span class="hidden md:inline font-label text-label-sm text-light-on-primary/70 ml-1">
+                Video de la Nota · {db.settings.siteName}
+              </span>
+            </div>
+
+            <button
+              id="yt-fullscreen-toggle"
+              type="button"
+              aria-label="Pantalla completa"
+              class="cursor-pointer inline-flex items-center justify-center w-8 h-8 rounded text-light-on-primary hover:bg-white/15 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-on-primary"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+                <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+                <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+                <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      ) : (
+        <figure class="rounded-md overflow-hidden border border-outline-variant bg-surface-container">
+          <img
+            src={article.image}
+            alt={article.imageAlt}
+            class="w-full aspect-video max-h-[560px] object-cover"
+          />
+        </figure>
+      )}
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-on-surface-variant font-body text-body-sm pt-1">
+        <span>{article.imageAlt}</span>
+        <span class="font-label text-label-sm uppercase tracking-wider">Crédito: Redacción {db.settings.siteName}</span>
+      </div>
+    </div>
+
+    <!-- 2-Column Editorial Split: 8 cols Article / 4 cols Sidebar -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start pt-2">
+
+      <!-- Left Column (8 cols): Headline, Meta, Body & Gallery -->
+      <div class="lg:col-span-8 flex flex-col gap-6">
+        <header data-reveal class="flex flex-col gap-4">
+          <h1 class="font-display text-[30px] leading-[36px] sm:text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
+            {article.title}
+          </h1>
+          <p class="font-body text-body-lg text-on-surface-variant text-pretty">
+            {article.summary}
+          </p>
+
+          <!-- Meta & Share/Save Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-4 py-3.5 border-y border-outline-variant">
+            <div class="flex flex-wrap items-center gap-3 font-body text-body-sm text-on-surface-variant">
+              <span>Por <strong class="text-on-surface font-semibold">{article.author}</strong></span>
+              <span aria-hidden="true">·</span>
+              <time datetime={article.createdAt}>{formattedDate}</time>
+              <span aria-hidden="true">·</span>
+              <span class="tabular-nums">{article.readTime}</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                id="save-article-btn"
+                type="button"
+                data-slug={article.slug}
+                class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface-lowest hover:border-primary text-on-surface font-label text-label-sm transition-colors"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+                </svg>
+                <span id="save-label">Guardar</span>
+              </button>
+
+              <div class="relative">
+                <button
+                  id="share-article-btn"
+                  type="button"
+                  aria-label="Compartir noticia"
+                  aria-expanded="false"
+                  aria-controls="share-menu"
+                  class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface-lowest hover:border-brand-blue hover:text-brand-blue text-on-surface font-label text-label-sm transition-colors"
+                >
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="18" cy="5" r="3" />
+                    <circle cx="6" cy="12" r="3" />
+                    <circle cx="18" cy="19" r="3" />
+                    <line x1="8.59" x2="15.42" y1="13.51" y2="17.49" />
+                    <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" />
+                  </svg>
+                  <span>Compartir</span>
+                </button>
+
+                <!-- Social Share Popover -->
+                <div
+                  id="share-menu"
+                  data-title={article.title}
+                  class="hidden absolute right-0 mt-2 w-56 rounded-md bg-surface-lowest border border-outline-variant shadow-xl p-1.5 z-30 flex flex-col gap-0.5"
+                >
+                  <a
+                    id="share-whatsapp"
+                    href="#"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex items-center gap-2.5 px-3 py-2 rounded hover:bg-surface-low font-label text-label-md text-on-surface transition-colors"
+                  >
+                    <span class="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
+                    WhatsApp
+                  </a>
+                  <a
+                    id="share-facebook"
+                    href="#"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex items-center gap-2.5 px-3 py-2 rounded hover:bg-surface-low font-label text-label-md text-on-surface transition-colors"
+                  >
+                    <span class="w-2 h-2 rounded-full bg-brand-blue" aria-hidden="true"></span>
+                    Facebook
+                  </a>
+                  <a
+                    id="share-x"
+                    href="#"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex items-center gap-2.5 px-3 py-2 rounded hover:bg-surface-low font-label text-label-md text-on-surface transition-colors"
+                  >
+                    <span class="w-2 h-2 rounded-full bg-on-surface" aria-hidden="true"></span>
+                    X (Twitter)
+                  </a>
+                  <a
+                    id="share-linkedin"
+                    href="#"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex items-center gap-2.5 px-3 py-2 rounded hover:bg-surface-low font-label text-label-md text-on-surface transition-colors"
+                  >
+                    <span class="w-2 h-2 rounded-full bg-sky-600" aria-hidden="true"></span>
+                    LinkedIn
+                  </a>
+                  <button
+                    id="share-copy"
+                    type="button"
+                    class="cursor-pointer w-full text-left flex items-center justify-between px-3 py-2 rounded hover:bg-surface-low font-label text-label-md text-on-surface transition-colors border-t border-outline-variant mt-0.5 pt-2"
+                  >
+                    <span id="share-copy-label">Copiar enlace</span>
+                    <span aria-hidden="true">🔗</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Editorial Article Body -->
+        <div data-reveal data-reveal-delay="80" class="flex flex-col gap-5 max-w-prose">
+          {blocks.map((block) => {
+            if (block.startsWith('## ')) {
+              return (
+                <h2 class="font-headline text-headline-md text-on-surface pt-3">
+                  {block.replace(/^##\s+/, '')}
+                </h2>
+              );
+            }
+            if (block.startsWith('> ')) {
+              return (
+                <blockquote class="border-l-4 border-secondary bg-surface-low py-4 px-5 rounded-r-md font-headline text-headline-sm text-on-surface italic">
+                  {block.replace(/^>\s+/, '')}
+                </blockquote>
+              );
+            }
+            return (
+              <p class="font-body text-body-lg text-on-surface leading-relaxed text-pretty">
+                {block}
+              </p>
+            );
+          })}
+        </div>
+
+        <!-- Gallery Section (Cover when video is shown + up to 4 uploaded photos) -->
+        {(youtubeId || gallery.length > 0) && (
+          <section data-reveal class="pt-6 border-t border-outline-variant flex flex-col gap-4">
+            <h2 class="font-headline text-headline-sm text-on-surface">Galería de la nota</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+              {youtubeId && (
+                <button
+                  type="button"
+                  data-full-src={article.image}
+                  class="gallery-thumb cursor-pointer rounded-md overflow-hidden border border-outline-variant bg-surface-container aspect-video hover:border-primary transition-colors"
+                >
+                  <img src={article.image} alt={article.title} class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
+                </button>
+              )}
+              {gallery.map((imgUrl, idx) => (
+                <button
+                  type="button"
+                  data-full-src={imgUrl}
+                  class="gallery-thumb cursor-pointer rounded-md overflow-hidden border border-outline-variant bg-surface-container aspect-video hover:border-primary transition-colors"
+                >
+                  <img src={imgUrl} alt={`${article.title} - foto ${idx + 1}`} class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <AdSlot slot="article_bottom" class="pt-4" />
+      </div>
+
+      <!-- Right Column (4 cols): Author Card, Related Coverage, Newsletter -->
+      <aside class="lg:col-span-4 flex flex-col gap-6">
+
+        <!-- 1. Author Card -->
+        <div data-reveal="right" data-reveal-delay="80" class="bg-surface-low border border-outline-variant rounded-md p-5 flex flex-col gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-full bg-primary text-on-primary font-headline text-title-md flex items-center justify-center shrink-0">
+              {authorInitials || 'C5'}
+            </div>
+            <div>
+              <div class="font-label text-label-sm uppercase text-secondary tracking-wider">Por el autor</div>
+              <div class="font-headline text-title-md text-on-surface">{article.author}</div>
+              <div class="font-body text-body-sm text-on-surface-variant">Redacción {db.settings.siteName}</div>
+            </div>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-variant text-pretty">
+            Periodista y corresponsal de {db.settings.siteName}, especializado en cobertura de {article.categoryLabel.toLowerCase()} y análisis informativo.
+          </p>
+        </div>
+
+        <!-- 2. Related Coverage -->
+        <div data-reveal="right" data-reveal-delay="140" class="bg-surface-low border border-outline-variant rounded-md p-5 flex flex-col gap-4">
+          <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+            <h2 class="font-headline text-headline-sm text-on-surface">Cobertura Relacionada</h2>
+            <a href="/#noticias" class="font-label text-label-sm uppercase text-secondary hover:underline">
+              Últimas →
+            </a>
+          </div>
+
+          <ul class="divide-y divide-outline-variant">
+            {relatedArticles.map((rel) => (
+              <li class="py-3.5 first:pt-0 last:pb-0">
+                <a
+                  href={`/noticias/${rel.slug}`}
+                  class="group flex flex-col gap-1 hover:translate-x-1 transition-transform duration-150"
+                >
+                  <div class="flex items-center justify-between gap-2 font-label text-label-sm uppercase text-on-surface-variant">
+                    <span class="text-secondary">{rel.categoryLabel}</span>
+                    <span class="tabular-nums">{rel.readTime}</span>
+                  </div>
+                  <span class="font-title text-title-sm text-on-surface group-hover:text-secondary transition-colors text-pretty">
+                    {rel.title}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <!-- 3. Newsletter / Daily Briefing Card -->
+        <div data-reveal="right" data-reveal-delay="200" class="bg-surface-low border border-outline-variant rounded-md p-5 flex flex-col gap-3">
+          <span class="font-label text-label-sm uppercase text-secondary tracking-wider">Boletín Diario</span>
+          <h3 class="font-headline text-headline-sm text-on-surface">El Despacho de {db.settings.siteName}</h3>
+          <p class="font-body text-body-sm text-on-surface-variant text-pretty">
+            Recibe cada mañana los titulares clave, análisis y transmisiones especiales directo en tu correo.
+          </p>
+          <form id="briefing-form" class="flex flex-col gap-2 pt-1">
+            <input
+              id="briefing-email"
+              type="email"
+              required
+              placeholder="tu@correo.com"
+              class="w-full px-3 py-2 rounded bg-surface-lowest border border-outline-variant text-on-surface font-body text-body-sm focus:outline-none focus:border-primary"
+            />
+            <button
+              type="submit"
+              class="cursor-pointer w-full py-2.5 px-4 rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 transition-opacity"
+            >
+              Suscribirse al boletín
+            </button>
+            <p id="briefing-msg" class="hidden font-body text-body-sm text-emerald-700 dark:text-emerald-300">
+              ¡Suscripción confirmada!
+            </p>
+          </form>
+        </div>
+
+        <AdSlot slot="article_sidebar" />
+
+      </aside>
+    </div>
+
+  </article>
+
+  <!-- Lightbox for Gallery -->
+  <div
+    id="gallery-lightbox"
+    class="hidden fixed inset-0 z-50 bg-black/90 p-4 flex items-center justify-center"
+    role="dialog"
+    aria-modal="true"
+  >
+    <button
+      id="lightbox-close"
+      type="button"
+      aria-label="Cerrar imagen"
+      class="cursor-pointer absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center hover:bg-white/25"
+    >
+      ✕
+    </button>
+    <img id="lightbox-img" src="" alt="" class="max-w-full max-h-[88vh] rounded-md object-contain" />
+  </div>
+</BaseLayout>
+
+<script>
+  // Save / Share buttons
+  const saveBtn = document.getElementById('save-article-btn') as HTMLButtonElement | null;
+  const saveLabel = document.getElementById('save-label');
+  if (saveBtn && saveLabel) {
+    const slug = saveBtn.dataset.slug || '';
+    const saved = JSON.parse(localStorage.getItem('c5-saved') || '[]') as string[];
+    const syncSaved = (isSaved: boolean) => {
+      saveLabel.textContent = isSaved ? 'Guardado' : 'Guardar';
+      saveBtn.classList.toggle('border-secondary', isSaved);
+      saveBtn.classList.toggle('text-secondary', isSaved);
+    };
+    syncSaved(saved.includes(slug));
+
+    saveBtn.addEventListener('click', () => {
+      const list = JSON.parse(localStorage.getItem('c5-saved') || '[]') as string[];
+      const idx = list.indexOf(slug);
+      if (idx === -1) {
+        list.push(slug);
+        syncSaved(true);
+      } else {
+        list.splice(idx, 1);
+        syncSaved(false);
+      }
+      localStorage.setItem('c5-saved', JSON.stringify(list));
+    });
+  }
+
+  const shareBtn = document.getElementById('share-article-btn');
+  const shareMenu = document.getElementById('share-menu');
+  const shareCopyBtn = document.getElementById('share-copy');
+  const shareCopyLabel = document.getElementById('share-copy-label');
+
+  if (shareBtn && shareMenu) {
+    const pageUrl = encodeURIComponent(window.location.href);
+    const titleText = encodeURIComponent(shareMenu.dataset.title || document.title);
+
+    (document.getElementById('share-whatsapp') as HTMLAnchorElement | null)?.setAttribute(
+      'href',
+      `https://wa.me/?text=${titleText}%20${pageUrl}`
+    );
+    (document.getElementById('share-facebook') as HTMLAnchorElement | null)?.setAttribute(
+      'href',
+      `https://www.facebook.com/sharer/sharer.php?u=${pageUrl}`
+    );
+    (document.getElementById('share-x') as HTMLAnchorElement | null)?.setAttribute(
+      'href',
+      `https://twitter.com/intent/tweet?text=${titleText}&url=${pageUrl}`
+    );
+    (document.getElementById('share-linkedin') as HTMLAnchorElement | null)?.setAttribute(
+      'href',
+      `https://www.linkedin.com/sharing/share-offsite/?url=${pageUrl}`
+    );
+
+    shareBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isHidden = shareMenu.classList.toggle('hidden');
+      shareBtn.setAttribute('aria-expanded', String(!isHidden));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!shareMenu.contains(e.target as Node) && e.target !== shareBtn) {
+        shareMenu.classList.add('hidden');
+        shareBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    shareCopyBtn?.addEventListener('click', async () => {
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(window.location.href).catch(() => {});
+        if (shareCopyLabel) {
+          shareCopyLabel.textContent = '¡Enlace copiado!';
+          setTimeout(() => {
+            shareCopyLabel.textContent = 'Copiar enlace';
+          }, 2000);
+        }
+      }
+    });
+  }
+
+  // Newsletter demo form
+  document.getElementById('briefing-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    document.getElementById('briefing-msg')?.classList.remove('hidden');
+    (e.target as HTMLFormElement).reset();
+  });
+
+  // Gallery Lightbox
+  const lightbox = document.getElementById('gallery-lightbox');
+  const lightboxImg = document.getElementById('lightbox-img') as HTMLImageElement | null;
+  document.querySelectorAll<HTMLButtonElement>('.gallery-thumb').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!lightbox || !lightboxImg) return;
+      lightboxImg.src = btn.dataset.fullSrc || '';
+      lightbox.classList.remove('hidden');
+    });
+  });
+  document.getElementById('lightbox-close')?.addEventListener('click', () => lightbox?.classList.add('hidden'));
+  lightbox?.addEventListener('click', (e) => {
+    if (e.target === lightbox) lightbox.classList.add('hidden');
+  });
+
+  // YouTube Player using Canal 5 control bar
+  const ytContainer = document.getElementById('yt-player');
+  const videoId = ytContainer?.dataset.videoId;
+
+  if (ytContainer && videoId) {
+    const playBtn = document.getElementById('yt-play-toggle');
+    const iconPlay = document.getElementById('yt-icon-play');
+    const iconPause = document.getElementById('yt-icon-pause');
+    const playLabel = document.getElementById('yt-play-label');
+    const muteBtn = document.getElementById('yt-mute-toggle');
+    const muteOn = document.getElementById('yt-mute-on');
+    const muteOff = document.getElementById('yt-mute-off');
+    const muteLabel = document.getElementById('yt-mute-label');
+    const fsBtn = document.getElementById('yt-fullscreen-toggle');
+    const playerBox = document.getElementById('note-player-container');
+
+    let ytPlayer: any = null;
+    let isPlaying = false;
+    let isMuted = false;
+
+    const syncPlay = (playing: boolean) => {
+      isPlaying = playing;
+      iconPlay?.classList.toggle('hidden', playing);
+      iconPause?.classList.toggle('hidden', !playing);
+      if (playLabel) playLabel.textContent = playing ? 'Pausar' : 'Reproducir';
+    };
+
+    const syncMute = (muted: boolean) => {
+      isMuted = muted;
+      muteOn?.classList.toggle('hidden', muted);
+      muteOff?.classList.toggle('hidden', !muted);
+      if (muteLabel) muteLabel.textContent = muted ? 'Activar audio' : 'Silenciar';
+      muteBtn?.setAttribute('aria-pressed', String(muted));
+    };
+
+    const initYT = () => {
+      // @ts-ignore
+      ytPlayer = new window.YT.Player('yt-player', {
+        videoId,
+        playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
+        events: {
+          onStateChange: (ev: any) => syncPlay(ev.data === 1),
+        },
+      });
+    };
+
+    // @ts-ignore
+    if (window.YT && window.YT.Player) {
+      initYT();
+    } else {
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+      // @ts-ignore
+      window.onYouTubeIframeAPIReady = initYT;
+    }
+
+    playBtn?.addEventListener('click', () => {
+      if (!ytPlayer) return;
+      if (isPlaying) ytPlayer.pauseVideo();
+      else ytPlayer.playVideo();
+    });
+
+    muteBtn?.addEventListener('click', () => {
+      if (!ytPlayer) return;
+      if (isMuted) {
+        ytPlayer.unMute();
+        syncMute(false);
+      } else {
+        ytPlayer.mute();
+        syncMute(true);
+      }
+    });
+
+    fsBtn?.addEventListener('click', () => {
+      if (!playerBox) return;
+      if (!document.fullscreenElement) playerBox.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    });
+  }
+</script>

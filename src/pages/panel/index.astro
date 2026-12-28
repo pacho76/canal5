@@ -1,0 +1,1952 @@
+---
+import '../../styles/global.css';
+import { can, getSession, ROLE_LABELS } from '../../lib/auth';
+import { AD_SLOT_LABELS, CATEGORY_LABELS, readPortalDb } from '../../lib/portal-store';
+import { getStorageStatus } from '../../lib/storage';
+
+const session = getSession(Astro.cookies);
+if (!session) {
+  return Astro.redirect('/panel/login');
+}
+
+const db = await readPortalDb();
+const canDeleteArticles = can(session.role, 'delete_articles');
+const canManageLive = can(session.role, 'manage_live');
+const canManageTrending = can(session.role, 'manage_trending');
+const canManageSettings = can(session.role, 'manage_settings');
+const canManageUsers = can(session.role, 'manage_users');
+const canManageAds = can(session.role, 'manage_ads');
+const canManageInterviews = can(session.role, 'manage_interviews');
+const canManagePrograms = can(session.role, 'manage_programs');
+const canManageCategories = can(session.role, 'manage_categories');
+const canManageAbout = can(session.role, 'manage_about');
+const canManageContacts = can(session.role, 'manage_contacts');
+
+const interviews = db.interviews ?? [];
+const programs = db.programs ?? [];
+const categories = db.categories ?? [];
+const about = db.about!;
+const contactMessages = db.contactMessages ?? [];
+const unreadMessages = contactMessages.filter((m) => !m.read).length;
+const storageStatus = getStorageStatus();
+
+const ads = db.ads ?? [];
+const activeAdsCount = ads.filter((a) => a.active).length;
+const pausedAdsCount = ads.filter((a) => !a.active).length;
+const totalAdImpressions = ads.reduce((sum, a) => sum + (a.impressions || 0), 0);
+const totalAdClicks = ads.reduce((sum, a) => sum + (a.clicks || 0), 0);
+
+const publishedCount = db.articles.filter((a) => a.status === 'published').length;
+const draftCount = db.articles.filter((a) => a.status === 'draft').length;
+const safeUsers = db.users.map(({ passwordHash: _, ...rest }) => rest);
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <title>Panel de Administración — {db.settings.siteName}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      (() => {
+        if (localStorage.getItem('c5-theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
+  </head>
+  <body class="bg-surface text-on-surface font-body antialiased overflow-x-hidden min-h-screen flex flex-col">
+    <!-- Top Admin Bar -->
+    <header class="sticky top-0 z-30 bg-brand-blue text-white border-b border-white/15 shadow-sm">
+      <div class="max-w-[1360px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <a href="/panel" class="flex items-center gap-2.5">
+            <img src="/logo-canal5.png" alt="Canal 5 TV" class="h-10 w-auto object-contain rounded-xs" />
+            <div class="flex flex-col leading-none">
+              <span class="font-display text-headline-md font-bold text-white leading-none">{db.settings.siteName}</span>
+              <span class="font-label text-[10px] uppercase tracking-[0.16em] text-white/80 font-semibold mt-0.5">Puerto Montt</span>
+            </div>
+          </a>
+          <span class="hidden sm:inline px-2.5 py-0.5 rounded-full bg-white/15 text-white font-label text-label-sm uppercase">
+            Panel · {ROLE_LABELS[session.role]}
+          </span>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span class="hidden md:inline font-body text-body-sm text-white/85">
+            {session.name} ({session.email})
+          </span>
+          <a
+            href="/"
+            target="_blank"
+            class="px-3 py-1.5 rounded bg-white/15 text-white hover:bg-white/25 font-label text-label-md transition-colors"
+          >
+            Ver Portal ↗
+          </a>
+          <button
+            id="logout-btn"
+            type="button"
+            class="cursor-pointer px-3 py-1.5 rounded bg-secondary text-on-secondary font-label text-label-md hover:opacity-90 transition-opacity"
+          >
+            Salir
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="max-w-[1360px] w-full mx-auto px-4 sm:px-8 py-8 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Sidebar Navigation -->
+      <aside class="lg:col-span-3 bg-brand-blue/[0.04] dark:bg-surface-low border border-brand-blue/15 rounded-md p-3 sm:p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap lg:flex-col gap-1.5">
+        <button
+          type="button"
+          data-tab="articles"
+          class="tab-btn cursor-pointer w-full text-left px-3.5 py-2.5 rounded font-label text-label-lg bg-brand-blue text-white transition-colors"
+        >
+          Noticias ({db.articles.length})
+        </button>
+
+        {canManageInterviews && (
+          <button
+            type="button"
+            data-tab="interviews"
+            class="tab-btn cursor-pointer w-full text-left px-3.5 py-2.5 rounded font-label text-label-lg text-on-surface-variant hover:bg-brand-blue/10 hover:text-brand-blue transition-colors"
+          >
+            Entrevistas ({interviews.length})
+          </button>
+        )}
+
+        {canManagePrograms && (
+          <button
+            type="button"
+            data-tab="programs"
+            class="tab-btn cursor-pointer w-full text-left px-3.5 py-2.5 rounded font-label text-label-lg text-on-surface-variant hover:bg-brand-blue/10 hover:text-brand-blue transition-colors"
+          >
+            Programas ({programs.length})
+          </button>
+        )}
+
+        {canManageCategories && (
+          <button
+            type="button"
+            data-tab="categories"
+            class="tab-btn cursor-pointer w-full text-left px-3.5 py-2.5 rounded font-label text-label-lg text-on-surface-variant hover:bg-brand-blue/10 hover:text-brand-blue transition-colors"
+          >
+            Categorías ({categories.length})
+          </button>
+        )}
+
+        {canManageTrending && (
+          <button
+            type="button"
+            data-tab="trending"
+            class="tab-btn cursor-pointer w-full text-left px-3.5 py-2.5 rounded font-label text-label-lg text-on-surface-variant hover:bg-brand-blue/10 hover:text-brand-blue transition-colors"
+          >
+            Tendencias · Mesa en Vivo
+          </button>
+        )}
+
+        {canManageLive && (
+          <button
+            type="button"
+            data-tab="live"
+            class="tab-btn cursor-pointer w-full text-left px-3.5 py-2.5 rounded font-label text-label-lg text-on-surface-variant hover:bg-brand-blue/10 hover:text-brand-blue transition-colors"
+          >
+            Transmisión en Vivo
+          </button>
+        )}
+
+        {canManageAds && (
+          <button
+            type="button"
+            data-tab="ads"
+            class="tab-btn cursor-pointer lg:w-full text-left px-3.5 py-2 sm:py-2.5 rounded font-label text-label-md sm:text-label-lg text-on-surface-variant hover:bg-brand-blue/10 hover:text-brand-blue transition-colors"
+          >
+            Publicidad ({ads.length})
+          </button>
+        )}
+
+        {canManageAbout && (
+          <button
+            type="button"
+            data-tab="about"
+            class="tab-btn cursor-pointer w-full text-left px-3.5 py-2.5 rounded font-label text-label-lg text-on-surface-variant hover:bg-brand-blue/10 hover:text-brand-blue transition-colors"
+          >
+            Quiénes Somos
+          </button>
+        )}
+
+        {canManageContacts && (
+          <button
+            type="button"
+            data-tab="contacts"
+            class="tab-btn cursor-pointer w-full text-left px-3.5 py-2.5 rounded font-label text-label-lg text-on-surface-variant hover:bg-brand-blue/10 hover:text-brand-blue transition-colors"
+          >
+            Mensajes ({unreadMessages > 0 ? `${unreadMessages} nuevos` : contactMessages.length})
+          </button>
+        )}
+
+        {canManageUsers && (
+          <button
+            type="button"
+            data-tab="users"
+            class="tab-btn cursor-pointer w-full text-left px-3.5 py-2.5 rounded font-label text-label-lg text-on-surface-variant hover:bg-brand-blue/10 hover:text-brand-blue transition-colors"
+          >
+            Usuarios y Roles ({safeUsers.length})
+          </button>
+        )}
+
+        {canManageSettings && (
+          <button
+            type="button"
+            data-tab="settings"
+            class="tab-btn cursor-pointer lg:w-full text-left px-3.5 py-2 sm:py-2.5 rounded font-label text-label-md sm:text-label-lg text-on-surface-variant hover:bg-brand-blue/10 hover:text-brand-blue transition-colors"
+          >
+            Configuración del Portal
+          </button>
+        )}
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="pt-3 border-t border-brand-blue/15 grid grid-cols-2 gap-2 text-center">
+          <div class="bg-surface-lowest border border-brand-blue/15 rounded p-2.5">
+            <div class="font-headline text-headline-sm text-brand-blue dark:text-dark-primary tabular-nums">{publishedCount}</div>
+            <div class="font-label text-label-sm text-on-surface-variant">Publicadas</div>
+          </div>
+          <div class="bg-surface-lowest border border-brand-blue/15 rounded p-2.5">
+            <div class="font-headline text-headline-sm text-brand-blue dark:text-dark-primary tabular-nums">{draftCount}</div>
+            <div class="font-label text-label-sm text-on-surface-variant">Borradores</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="lg:col-span-9 flex flex-col gap-6">
+        <!-- Global Toast -->
+        <div
+          id="panel-toast"
+          role="status"
+          class="hidden px-4 py-3 rounded-md border font-body text-body-md"
+        ></div>
+
+        <!-- TAB 1: ARTICLES -->
+        <section id="tab-articles" class="tab-panel flex flex-col gap-6">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 class="font-headline text-headline-lg text-on-surface">Gestión de Noticias</h1>
+              <p class="font-body text-body-md text-on-surface-variant">
+                Crea, edita y publica notas informativas en la portada de {db.settings.siteName}.
+              </p>
+            </div>
+            <button
+              id="new-article-btn"
+              type="button"
+              class="cursor-pointer px-4 py-2.5 rounded-full bg-secondary text-on-secondary font-label text-label-lg hover:opacity-90 transition-opacity"
+            >
+              + Nueva Noticia
+            </button>
+          </div>
+
+          <!-- Article Create/Edit Form Drawer -->
+          <form
+            id="article-form"
+            class="hidden bg-surface-lowest border border-outline-variant rounded-md p-6 flex flex-col gap-4"
+          >
+            <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+              <h2 id="article-form-title" class="font-headline text-headline-sm text-on-surface">Nueva Noticia</h2>
+              <button type="button" id="cancel-article-btn" class="cursor-pointer font-label text-label-md text-on-surface-variant hover:text-on-surface">
+                Cancelar
+              </button>
+            </div>
+
+            <input type="hidden" id="art-id" name="id" />
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="flex flex-col gap-1.5 md:col-span-2">
+                <label for="art-title" class="font-label text-label-md text-on-surface">Título *</label>
+                <input id="art-title" name="title" type="text" required class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="art-category" class="font-label text-label-md text-on-surface">Sección *</label>
+                <select id="art-category" name="category" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md">
+                  {categories.map((cat) => (
+                    <option value={cat.slug}>{cat.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="art-category-label" class="font-label text-label-md text-on-surface">Etiqueta visible (ej: Clima y Energía)</label>
+                <input id="art-category-label" name="categoryLabel" type="text" placeholder="Opcional" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="art-author" class="font-label text-label-md text-on-surface">Autor / Periodista</label>
+                <input id="art-author" name="author" type="text" value={session.name} class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="art-status" class="font-label text-label-md text-on-surface">Estado</label>
+                <select id="art-status" name="status" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md">
+                  <option value="published">Publicada</option>
+                  <option value="draft">Borrador</option>
+                </select>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="art-image-file" class="font-label text-label-md text-on-surface">
+                  Imagen de portada (desde PC o celular) <span id="cover-required-mark" class="text-secondary">*</span>
+                </label>
+                <input id="art-image-file" name="imageFile" type="file" accept="image/*" required class="px-3 py-1.5 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-sm" />
+                <img id="cover-preview" src="" alt="Vista previa de portada" class="hidden mt-1.5 w-36 h-20 object-cover rounded border border-outline-variant" />
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="art-youtube" class="font-label text-label-md text-on-surface">Link de video de YouTube (opcional)</label>
+                <input id="art-youtube" name="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+              </div>
+
+              <div class="flex flex-col gap-1.5 md:col-span-2">
+                <label for="art-gallery-files" class="font-label text-label-md text-on-surface">
+                  Galería de la nota (hasta 4 imágenes desde PC o celular)
+                </label>
+                <input id="art-gallery-files" name="galleryFiles" type="file" accept="image/*" multiple class="px-3 py-1.5 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-sm" />
+                <div id="gallery-preview" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1.5"></div>
+              </div>
+
+              <div class="flex flex-col gap-1.5 md:col-span-2">
+                <label for="art-summary" class="font-label text-label-md text-on-surface">Resumen / Bajada *</label>
+                <textarea id="art-summary" name="summary" rows="2" required class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md"></textarea>
+              </div>
+
+              <div class="flex flex-col gap-1.5 md:col-span-2">
+                <label for="art-content" class="font-label text-label-md text-on-surface">Cuerpo completo de la nota</label>
+                <textarea id="art-content" name="content" rows="4" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md"></textarea>
+              </div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-2">
+              <button type="submit" class="cursor-pointer px-5 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+                Guardar Noticia
+              </button>
+            </div>
+          </form>
+
+          <!-- Articles Table -->
+          <div class="bg-surface-lowest border border-outline-variant rounded-md overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-surface-low border-b border-outline-variant">
+                  <tr>
+                    <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant">Noticia</th>
+                    <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant">Sección</th>
+                    <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant">Estado</th>
+                    <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant">
+                  {db.articles.map((art) => (
+                    <tr class="hover:bg-surface-low/60">
+                      <td class="py-3.5 px-4">
+                        <div class="flex items-center gap-3">
+                          <img src={art.image} alt="" class="w-14 h-9 object-cover rounded bg-surface-container shrink-0" />
+                          <div class="min-w-0">
+                            <div class="font-title text-title-sm text-on-surface truncate max-w-md">{art.title}</div>
+                            <div class="font-body text-body-sm text-on-surface-variant">{art.author}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="py-3.5 px-4 font-label text-label-sm uppercase text-secondary">{art.categoryLabel}</td>
+                      <td class="py-3.5 px-4">
+                        <span class:list={[
+                          'px-2.5 py-0.5 rounded-full font-label text-label-sm',
+                          art.status === 'published'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-surface-container text-on-surface-variant',
+                        ]}>
+                          {art.status === 'published' ? 'Publicada' : 'Borrador'}
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          data-article={JSON.stringify(art)}
+                          class="edit-article-btn cursor-pointer px-2.5 py-1 rounded bg-surface-container text-on-surface hover:bg-outline-variant/40 font-label text-label-sm mr-1.5"
+                        >
+                          Editar
+                        </button>
+                        {canDeleteArticles && (
+                          <button
+                            type="button"
+                            data-id={art.id}
+                            class="delete-article-btn cursor-pointer px-2.5 py-1 rounded bg-light-error-container text-light-on-error-container hover:opacity-85 font-label text-label-sm"
+                          >
+                            Eliminar
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: TRENDING -->
+        {canManageTrending && (
+          <section id="tab-trending" class="tab-panel hidden flex flex-col gap-6">
+            <div>
+              <h1 class="font-headline text-headline-lg text-on-surface">Tendencias · Mesa en Vivo</h1>
+              <p class="font-body text-body-md text-on-surface-variant">
+                Edita los titulares rápidos que aparecen al costado del reproductor en vivo.
+              </p>
+            </div>
+
+            <form id="trending-form" class="bg-surface-lowest border border-outline-variant rounded-md p-6 flex flex-col gap-4">
+              {db.trending.map((item, idx) => (
+                <div class="trending-row grid grid-cols-1 sm:grid-cols-12 gap-3 pb-4 border-b border-outline-variant last:border-b-0 last:pb-0">
+                  <div class="sm:col-span-3 flex flex-col gap-1">
+                    <label class="font-label text-label-sm text-on-surface-variant">Categoría #{idx + 1}</label>
+                    <input type="text" data-field="category" value={item.category} class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-sm" />
+                  </div>
+                  <div class="sm:col-span-2 flex flex-col gap-1">
+                    <label class="font-label text-label-sm text-on-surface-variant">Tiempo</label>
+                    <input type="text" data-field="timeAgo" value={item.timeAgo} class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-sm" />
+                  </div>
+                  <div class="sm:col-span-7 flex flex-col gap-1">
+                    <label class="font-label text-label-sm text-on-surface-variant">Titular breve</label>
+                    <input type="text" data-field="title" value={item.title} class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-sm" />
+                  </div>
+                </div>
+              ))}
+              <div class="flex justify-end pt-2">
+                <button type="submit" class="cursor-pointer px-5 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+                  Guardar Tendencias
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        <!-- TAB 3: LIVE BROADCAST -->
+        {canManageLive && (
+          <section id="tab-live" class="tab-panel hidden flex flex-col gap-6">
+            <div>
+              <h1 class="font-headline text-headline-lg text-on-surface">Transmisión en Vivo</h1>
+              <p class="font-body text-body-md text-on-surface-variant">
+                Controla la señal HLS, el titular principal y el texto de portada del reproductor.
+              </p>
+            </div>
+
+            <form id="live-form" class="bg-surface-lowest border border-outline-variant rounded-md p-6 flex flex-col gap-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <label for="live-eyebrow" class="font-label text-label-md text-on-surface">Etiqueta superior</label>
+                  <input id="live-eyebrow" type="text" value={db.liveBroadcast.eyebrow} class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label for="live-updated" class="font-label text-label-md text-on-surface">Subtítulo horario</label>
+                  <input id="live-updated" type="text" value={db.liveBroadcast.updatedAt} class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+                <div class="flex flex-col gap-1.5 md:col-span-2">
+                  <label for="live-headline" class="font-label text-label-md text-on-surface">Titular principal de la señal</label>
+                  <input id="live-headline" type="text" value={db.liveBroadcast.headline} class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+                <div class="flex flex-col gap-1.5 md:col-span-2">
+                  <label for="live-deck" class="font-label text-label-md text-on-surface">Descripción de la transmisión</label>
+                  <textarea id="live-deck" rows="2" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md">{db.liveBroadcast.deck}</textarea>
+                </div>
+                <div class="flex flex-col gap-1.5 md:col-span-2">
+                  <label for="live-hls" class="font-label text-label-md text-on-surface">URL del Stream HLS (.m3u8)</label>
+                  <input id="live-hls" type="url" value={db.liveBroadcast.hlsUrl} class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+              </div>
+              <div class="flex justify-end pt-2">
+                <button type="submit" class="cursor-pointer px-5 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+                  Guardar Señal en Vivo
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        <!-- TAB 4: USERS & ROLES (SUPER ADMIN ONLY) -->
+        {canManageAds && (
+          <button
+            type="button"
+            data-tab="ads"
+            class="tab-btn cursor-pointer lg:w-full text-left px-3.5 py-2 sm:py-2.5 rounded font-label text-label-md sm:text-label-lg text-on-surface-variant hover:bg-surface-container transition-colors"
+          >
+            Publicidad ({ads.length})
+          </button>
+        )}
+
+        {canManageAbout && (
+          <button
+            type="button"
+            data-tab="about"
+            class="tab-btn cursor-pointer w-full text-left px-3.5 py-2.5 rounded font-label text-label-lg text-on-surface-variant hover:bg-brand-blue/10 hover:text-brand-blue transition-colors"
+          >
+            Quiénes Somos
+          </button>
+        )}
+
+        {canManageContacts && (
+          <button
+            type="button"
+            data-tab="contacts"
+            class="tab-btn cursor-pointer w-full text-left px-3.5 py-2.5 rounded font-label text-label-lg text-on-surface-variant hover:bg-brand-blue/10 hover:text-brand-blue transition-colors"
+          >
+            Mensajes ({unreadMessages > 0 ? `${unreadMessages} nuevos` : contactMessages.length})
+          </button>
+        )}
+
+        {canManageUsers && (
+          <section id="tab-users" class="tab-panel hidden flex flex-col gap-6">
+            <div>
+              <h1 class="font-headline text-headline-lg text-on-surface">Usuarios y Roles</h1>
+              <p class="font-body text-body-md text-on-surface-variant">
+                Solo disponible para Super Admin. Crea cuentas y asigna permisos (Super Admin, Admin o Editor).
+              </p>
+            </div>
+
+            <form id="user-form" class="bg-surface-lowest border border-outline-variant rounded-md p-6 grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
+              <div class="sm:col-span-3 flex flex-col gap-1">
+                <label for="usr-name" class="font-label text-label-sm text-on-surface">Nombre</label>
+                <input id="usr-name" type="text" required class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-sm" />
+              </div>
+              <div class="sm:col-span-3 flex flex-col gap-1">
+                <label for="usr-email" class="font-label text-label-sm text-on-surface">Correo</label>
+                <input id="usr-email" type="email" required class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-sm" />
+              </div>
+              <div class="sm:col-span-2 flex flex-col gap-1">
+                <label for="usr-pass" class="font-label text-label-sm text-on-surface">Contraseña</label>
+                <input id="usr-pass" type="password" required minlength="6" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-sm" />
+              </div>
+              <div class="sm:col-span-2 flex flex-col gap-1">
+                <label for="usr-role" class="font-label text-label-sm text-on-surface">Rol</label>
+                <select id="usr-role" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-sm">
+                  <option value="editor">Editor</option>
+                  <option value="admin">Admin</option>
+                  <option value="super_admin">Super Admin</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <button type="submit" class="cursor-pointer w-full py-2 px-3 rounded bg-secondary text-on-secondary font-label text-label-md hover:opacity-90">
+                  Crear Usuario
+                </button>
+              </div>
+            </form>
+
+            <div class="bg-surface-lowest border border-outline-variant rounded-md overflow-hidden">
+              <div class="overflow-x-auto">
+              <table class="w-full min-w-[540px] text-left border-collapse">
+                <thead class="bg-surface-low border-b border-outline-variant">
+                  <tr>
+                    <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant">Usuario</th>
+                    <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant">Rol</th>
+                    <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant">Estado</th>
+                    <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant">
+                  {safeUsers.map((u) => (
+                    <tr>
+                      <td class="py-3 px-4">
+                        <div class="font-title text-title-sm text-on-surface">{u.name}</div>
+                        <div class="font-body text-body-sm text-on-surface-variant">{u.email}</div>
+                      </td>
+                      <td class="py-3 px-4">
+                        <select
+                          data-user-id={u.id}
+                          disabled={u.id === session.userId}
+                          class="user-role-select px-2.5 py-1 rounded bg-surface border border-outline-variant text-on-surface font-label text-label-sm"
+                        >
+                          <option value="super_admin" selected={u.role === 'super_admin'}>Super Admin</option>
+                          <option value="admin" selected={u.role === 'admin'}>Admin</option>
+                          <option value="editor" selected={u.role === 'editor'}>Editor</option>
+                        </select>
+                      </td>
+                      <td class="py-3 px-4">
+                        <button
+                          type="button"
+                          data-user-id={u.id}
+                          data-active={String(u.active)}
+                          disabled={u.id === session.userId}
+                          class="toggle-user-active cursor-pointer px-2.5 py-0.5 rounded-full font-label text-label-sm bg-surface-container text-on-surface disabled:opacity-50"
+                        >
+                          {u.active ? 'Activo' : 'Inactivo'}
+                        </button>
+                      </td>
+                      <td class="py-3 px-4 text-right">
+                        {u.id !== session.userId && (
+                          <button
+                            type="button"
+                            data-user-id={u.id}
+                            class="delete-user-btn cursor-pointer px-2.5 py-1 rounded bg-light-error-container text-light-on-error-container font-label text-label-sm"
+                          >
+                            Eliminar
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              </div>
+            </div>
+          </section>
+        )}
+
+        <!-- TAB 5: PUBLICIDAD / BANNERS -->
+        {canManageAds && (
+          <section id="tab-ads" class="tab-panel hidden flex flex-col gap-6">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h1 class="font-headline text-headline-lg text-on-surface">Publicidad y Banners</h1>
+                <p class="font-body text-body-md text-on-surface-variant">
+                  Administra campañas de clientes, ubicaciones, fechas de vigencia y métricas de clics.
+                </p>
+              </div>
+              <button
+                id="new-ad-btn"
+                type="button"
+                class="cursor-pointer px-4 py-2.5 rounded-full bg-secondary text-on-secondary font-label text-label-lg hover:opacity-90 transition-opacity"
+              >
+                + Nueva Publicidad
+              </button>
+            </div>
+
+            <!-- Ad Metrics Summary -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-surface-lowest border border-outline-variant rounded-md p-4">
+                <div class="font-label text-label-sm uppercase text-on-surface-variant">Activas</div>
+                <div class="font-headline text-headline-md text-on-surface tabular-nums mt-1">{activeAdsCount}</div>
+              </div>
+              <div class="bg-surface-lowest border border-outline-variant rounded-md p-4">
+                <div class="font-label text-label-sm uppercase text-on-surface-variant">Pausadas</div>
+                <div class="font-headline text-headline-md text-on-surface tabular-nums mt-1">{pausedAdsCount}</div>
+              </div>
+              <div class="bg-surface-lowest border border-outline-variant rounded-md p-4">
+                <div class="font-label text-label-sm uppercase text-on-surface-variant">Impresiones</div>
+                <div class="font-headline text-headline-md text-on-surface tabular-nums mt-1">{totalAdImpressions}</div>
+              </div>
+              <div class="bg-surface-lowest border border-outline-variant rounded-md p-4">
+                <div class="font-label text-label-sm uppercase text-on-surface-variant">Clics totales</div>
+                <div class="font-headline text-headline-md text-secondary tabular-nums mt-1">{totalAdClicks}</div>
+              </div>
+            </div>
+
+            <!-- Create / Edit Ad Banner Form -->
+            <form
+              id="ad-form"
+              class="hidden bg-surface-lowest border border-outline-variant rounded-md p-6 flex flex-col gap-4"
+            >
+              <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+                <h2 id="ad-form-title" class="font-headline text-headline-sm text-on-surface">Nueva Publicidad</h2>
+                <button type="button" id="cancel-ad-btn" class="cursor-pointer font-label text-label-md text-on-surface-variant hover:text-on-surface">
+                  Cancelar
+                </button>
+              </div>
+
+              <input type="hidden" id="ad-id" name="id" />
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <label for="ad-client" class="font-label text-label-md text-on-surface">Cliente / Anunciante *</label>
+                  <input id="ad-client" name="clientName" type="text" required placeholder="Ej: Banco Regional" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="ad-title" class="font-label text-label-md text-on-surface">Nombre de campaña *</label>
+                  <input id="ad-title" name="title" type="text" required placeholder="Ej: Promo Verano 2026" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="ad-slot" class="font-label text-label-md text-on-surface">Ubicación en el sitio *</label>
+                  <select id="ad-slot" name="slot" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md">
+                    {Object.entries(AD_SLOT_LABELS).map(([val, label]) => (
+                      <option value={val}>{label}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="ad-url" class="font-label text-label-md text-on-surface">URL de destino al hacer clic *</label>
+                  <input id="ad-url" name="targetUrl" type="url" required placeholder="https://cliente.com" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="ad-start" class="font-label text-label-md text-on-surface">Fecha de inicio (opcional)</label>
+                  <input id="ad-start" name="startDate" type="date" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="ad-end" class="font-label text-label-md text-on-surface">Fecha de fin (opcional)</label>
+                  <input id="ad-end" name="endDate" type="date" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="ad-image-file" class="font-label text-label-md text-on-surface">
+                    Imagen del banner (PC o celular) <span id="ad-img-required" class="text-secondary">*</span>
+                  </label>
+                  <input id="ad-image-file" name="imageFile" type="file" accept="image/*" required class="px-3 py-1.5 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-sm" />
+                  <img id="ad-preview" src="" alt="Vista previa del banner" class="hidden mt-1.5 max-h-24 w-auto object-contain rounded border border-outline-variant bg-surface-container" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="ad-active" class="font-label text-label-md text-on-surface">Estado</label>
+                  <select id="ad-active" name="active" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md">
+                    <option value="true">Activo</option>
+                    <option value="false">Pausado</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex justify-end gap-3 pt-2">
+                <button type="submit" class="cursor-pointer px-5 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+                  Guardar Publicidad
+                </button>
+              </div>
+            </form>
+
+            <!-- Ads Table -->
+            <div class="bg-surface-lowest border border-outline-variant rounded-md overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[680px] text-left border-collapse">
+                  <thead class="bg-surface-low border-b border-outline-variant">
+                    <tr>
+                      <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant">Banner / Cliente</th>
+                      <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant">Ubicación</th>
+                      <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant">Vigencia</th>
+                      <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant">Métricas</th>
+                      <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant">Estado</th>
+                      <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-outline-variant">
+                    {ads.length === 0 ? (
+                      <tr>
+                        <td colspan="6" class="py-8 px-4 text-center font-body text-body-md text-on-surface-variant">
+                          No hay publicidades cargadas todavía. Haz clic en "+ Nueva Publicidad" para crear la primera campaña.
+                        </td>
+                      </tr>
+                    ) : (
+                      ads.map((ad) => {
+                        const ctr = ad.impressions > 0 ? ((ad.clicks / ad.impressions) * 100).toFixed(1) : '0.0';
+                        return (
+                          <tr class="hover:bg-surface-low/60">
+                            <td class="py-3 px-4">
+                              <div class="flex items-center gap-3">
+                                <img src={ad.image} alt={ad.title} class="w-16 h-10 object-cover rounded bg-surface-container shrink-0 border border-outline-variant" />
+                                <div class="min-w-0">
+                                  <div class="font-title text-title-sm text-on-surface truncate max-w-[200px]">{ad.clientName}</div>
+                                  <div class="font-body text-body-sm text-on-surface-variant truncate max-w-[200px]">{ad.title}</div>
+                                </div>
+                              </div>
+                            </td>
+                            <td class="py-3 px-4 font-body text-body-sm text-on-surface">
+                              {AD_SLOT_LABELS[ad.slot]}
+                            </td>
+                            <td class="py-3 px-4 font-body text-body-sm text-on-surface-variant tabular-nums">
+                              {ad.startDate || ad.endDate ? `${ad.startDate || 'Hoy'} → ${ad.endDate || '∞'}` : 'Sin límite'}
+                            </td>
+                            <td class="py-3 px-4 font-label text-label-sm text-on-surface tabular-nums">
+                              {ad.impressions} imp · {ad.clicks} clics ({ctr}%)
+                            </td>
+                            <td class="py-3 px-4">
+                              <button
+                                type="button"
+                                data-ad-id={ad.id}
+                                data-active={String(ad.active)}
+                                class="toggle-ad-active cursor-pointer px-2.5 py-0.5 rounded-full font-label text-label-sm bg-surface-container text-on-surface"
+                              >
+                                {ad.active ? 'Activo' : 'Pausado'}
+                              </button>
+                            </td>
+                            <td class="py-3 px-4 text-right whitespace-nowrap">
+                              <button
+                                type="button"
+                                data-ad={JSON.stringify(ad)}
+                                class="edit-ad-btn cursor-pointer px-2.5 py-1 rounded bg-surface-container text-on-surface hover:bg-outline-variant/40 font-label text-label-sm mr-1.5"
+                              >
+                                Editar
+                              </button>
+                              <button
+                                type="button"
+                                data-ad-id={ad.id}
+                                class="delete-ad-btn cursor-pointer px-2.5 py-1 rounded bg-light-error-container text-light-on-error-container hover:opacity-85 font-label text-label-sm"
+                              >
+                                Eliminar
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        )}
+
+        <!-- TAB 5B: ENTREVISTAS -->
+        {canManageInterviews && (
+          <section id="tab-interviews" class="tab-panel hidden flex flex-col gap-6">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h1 class="font-headline text-headline-lg text-on-surface">Entrevistas (YouTube)</h1>
+                <p class="font-body text-body-md text-on-surface-variant">
+                  Sube entrevistas desde YouTube con su texto descriptivo para mostrarlas en la galería de /entrevistas.
+                </p>
+              </div>
+              <button
+                id="new-interview-btn"
+                type="button"
+                class="cursor-pointer px-4 py-2.5 rounded-full bg-secondary text-on-secondary font-label text-label-lg hover:opacity-90 transition-opacity"
+              >
+                + Nueva Entrevista
+              </button>
+            </div>
+
+            <form
+              id="interview-form"
+              class="hidden bg-surface-lowest border border-outline-variant rounded-md p-6 flex flex-col gap-4"
+            >
+              <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+                <h2 id="int-form-title" class="font-headline text-headline-sm text-on-surface">Nueva Entrevista</h2>
+                <button type="button" id="cancel-int-btn" class="cursor-pointer font-label text-label-md text-on-surface-variant hover:text-on-surface">
+                  Cancelar
+                </button>
+              </div>
+
+              <input type="hidden" id="int-id" />
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5 md:col-span-2">
+                  <label for="int-title" class="font-label text-label-md text-on-surface">Título de la entrevista *</label>
+                  <input id="int-title" type="text" required class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="int-guest" class="font-label text-label-md text-on-surface">Invitado / Entrevistado (opcional)</label>
+                  <input id="int-guest" type="text" placeholder="Ej: Dra. Sofía Mendoza" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="int-published" class="font-label text-label-md text-on-surface">Estado</label>
+                  <select id="int-published" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md">
+                    <option value="true">Publicada</option>
+                    <option value="false">Oculta</option>
+                  </select>
+                </div>
+
+                <div class="flex flex-col gap-1.5 md:col-span-2">
+                  <label for="int-youtube" class="font-label text-label-md text-on-surface">Link de YouTube *</label>
+                  <input id="int-youtube" type="url" required placeholder="https://www.youtube.com/watch?v=..." class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5 md:col-span-2">
+                  <label for="int-description" class="font-label text-label-md text-on-surface">Breve texto descriptivo *</label>
+                  <textarea id="int-description" rows="2" required class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md"></textarea>
+                </div>
+              </div>
+
+              <div class="flex justify-end pt-2">
+                <button type="submit" class="cursor-pointer px-5 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+                  Guardar Entrevista
+                </button>
+              </div>
+            </form>
+
+            <div class="bg-surface-lowest border border-outline-variant rounded-md overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[600px] text-left border-collapse">
+                  <thead class="bg-surface-low border-b border-outline-variant">
+                    <tr>
+                      <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant">Entrevista</th>
+                      <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant">Estado</th>
+                      <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-outline-variant">
+                    {interviews.length === 0 ? (
+                      <tr>
+                        <td colspan="3" class="py-8 px-4 text-center font-body text-body-md text-on-surface-variant">
+                          No hay entrevistas cargadas. Haz clic en "+ Nueva Entrevista".
+                        </td>
+                      </tr>
+                    ) : (
+                      interviews.map((item) => (
+                        <tr class="hover:bg-surface-low/60">
+                          <td class="py-3 px-4">
+                            <div class="flex items-center gap-3">
+                              <img src={item.thumbnail} alt={item.title} class="w-20 h-12 object-cover rounded bg-surface-container shrink-0" />
+                              <div class="min-w-0">
+                                <div class="font-title text-title-sm text-on-surface truncate max-w-md">{item.title}</div>
+                                <div class="font-body text-body-sm text-on-surface-variant truncate max-w-md">
+                                  {item.guest ? `${item.guest} · ` : ''}{item.description}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td class="py-3 px-4">
+                            <span class="px-2.5 py-0.5 rounded-full font-label text-label-sm bg-surface-container text-on-surface">
+                              {item.published ? 'Publicada' : 'Oculta'}
+                            </span>
+                          </td>
+                          <td class="py-3 px-4 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              data-interview={JSON.stringify(item)}
+                              class="edit-int-btn cursor-pointer px-2.5 py-1 rounded bg-surface-container text-on-surface hover:bg-outline-variant/40 font-label text-label-sm mr-1.5"
+                            >
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              data-int-id={item.id}
+                              class="delete-int-btn cursor-pointer px-2.5 py-1 rounded bg-light-error-container text-light-on-error-container hover:opacity-85 font-label text-label-sm"
+                            >
+                              Eliminar
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        )}
+
+        <!-- TAB 5C: PROGRAMAS -->
+        {canManagePrograms && (
+          <section id="tab-programs" class="tab-panel hidden flex flex-col gap-6">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h1 class="font-headline text-headline-lg text-on-surface">Programas de Canal 5</h1>
+                <p class="font-body text-body-md text-on-surface-variant">
+                  Administra la parrilla de programas de Canal 5 Puerto Montt que se muestran en /programas.
+                </p>
+              </div>
+              <button
+                id="new-program-btn"
+                type="button"
+                class="cursor-pointer px-4 py-2.5 rounded-full bg-secondary text-on-secondary font-label text-label-lg hover:opacity-90 transition-opacity"
+              >
+                + Nuevo Programa
+              </button>
+            </div>
+
+            <form
+              id="program-form"
+              class="hidden bg-surface-lowest border border-outline-variant rounded-md p-6 flex flex-col gap-4"
+            >
+              <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+                <h2 id="prog-form-title" class="font-headline text-headline-sm text-on-surface">Nuevo Programa</h2>
+                <button type="button" id="cancel-prog-btn" class="cursor-pointer font-label text-label-md text-on-surface-variant hover:text-on-surface">
+                  Cancelar
+                </button>
+              </div>
+
+              <input type="hidden" id="prog-id" name="id" />
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <label for="prog-title" class="font-label text-label-md text-on-surface">Nombre del programa *</label>
+                  <input id="prog-title" name="title" type="text" required class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="prog-schedule" class="font-label text-label-md text-on-surface">Días y horario *</label>
+                  <input id="prog-schedule" name="schedule" type="text" required placeholder="Ej: Lunes a Viernes · 20:00 hrs" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="prog-host" class="font-label text-label-md text-on-surface">Conducción / Equipo</label>
+                  <input id="prog-host" name="host" type="text" placeholder="Ej: Equipo de Prensa" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="prog-active" class="font-label text-label-md text-on-surface">Estado</label>
+                  <select id="prog-active" name="active" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md">
+                    <option value="true">Al aire / Activo</option>
+                    <option value="false">Oculto</option>
+                  </select>
+                </div>
+
+                <div class="flex flex-col gap-1.5 md:col-span-2">
+                  <label for="prog-image" class="font-label text-label-md text-on-surface">Imagen del programa (PC o celular)</label>
+                  <input id="prog-image" name="imageFile" type="file" accept="image/*" class="px-3 py-1.5 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-sm" />
+                </div>
+
+                <div class="flex flex-col gap-1.5 md:col-span-2">
+                  <label for="prog-description" class="font-label text-label-md text-on-surface">Descripción *</label>
+                  <textarea id="prog-description" name="description" rows="2" required class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md"></textarea>
+                </div>
+              </div>
+
+              <div class="flex justify-end pt-2">
+                <button type="submit" class="cursor-pointer px-5 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+                  Guardar Programa
+                </button>
+              </div>
+            </form>
+
+            <div class="bg-surface-lowest border border-outline-variant rounded-md overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[600px] text-left border-collapse">
+                  <thead class="bg-surface-low border-b border-outline-variant">
+                    <tr>
+                      <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant">Programa</th>
+                      <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant">Horario</th>
+                      <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant">Estado</th>
+                      <th class="py-3 px-4 font-label text-label-sm uppercase text-on-surface-variant text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-outline-variant">
+                    {programs.map((prog) => (
+                      <tr class="hover:bg-surface-low/60">
+                        <td class="py-3 px-4">
+                          <div class="flex items-center gap-3">
+                            <img src={prog.image} alt={prog.title} class="w-16 h-10 object-cover rounded bg-surface-container shrink-0" />
+                            <div class="min-w-0">
+                              <div class="font-title text-title-sm text-on-surface truncate max-w-xs">{prog.title}</div>
+                              <div class="font-body text-body-sm text-on-surface-variant truncate max-w-xs">{prog.host || 'Canal 5 Puerto Montt'}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td class="py-3 px-4 font-body text-body-sm text-on-surface">{prog.schedule}</td>
+                        <td class="py-3 px-4">
+                          <span class="px-2.5 py-0.5 rounded-full font-label text-label-sm bg-surface-container text-on-surface">
+                            {prog.active ? 'Al aire' : 'Oculto'}
+                          </span>
+                        </td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            data-program={JSON.stringify(prog)}
+                            class="edit-prog-btn cursor-pointer px-2.5 py-1 rounded bg-surface-container text-on-surface hover:bg-outline-variant/40 font-label text-label-sm mr-1.5"
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            data-prog-id={prog.id}
+                            class="delete-prog-btn cursor-pointer px-2.5 py-1 rounded bg-light-error-container text-light-on-error-container hover:opacity-85 font-label text-label-sm"
+                          >
+                            Eliminar
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        )}
+
+        <!-- TAB 6: SETTINGS -->
+        {canManageSettings && (
+          <section id="tab-settings" class="tab-panel hidden flex flex-col gap-6">
+            <div>
+              <h1 class="font-headline text-headline-lg text-on-surface">Configuración del Portal</h1>
+              <p class="font-body text-body-md text-on-surface-variant">
+                Ajusta la identidad general y los textos legales de {db.settings.siteName}.
+              </p>
+            </div>
+
+            <!-- Storage / Cloudflare R2 Status -->
+            <div class="bg-surface-lowest border border-outline-variant rounded-md p-5 flex flex-wrap items-center justify-between gap-4">
+              <div class="flex flex-col gap-1">
+                <span class="font-label text-label-sm uppercase text-on-surface-variant">Almacenamiento de Imágenes</span>
+                <span class="font-title text-title-md text-on-surface">{storageStatus.label}</span>
+                <span class="font-body text-body-sm text-on-surface-variant">
+                  {storageStatus.provider === 'cloudflare_r2'
+                    ? `Bucket: ${storageStatus.bucket} · CDN: ${storageStatus.publicUrl}`
+                    : 'Las imágenes se guardan localmente en /public/uploads hasta que configures R2 en el archivo .env.'}
+                </span>
+              </div>
+              <span
+                class:list={[
+                  'px-3 py-1 rounded-full font-label text-label-sm',
+                  storageStatus.provider === 'cloudflare_r2'
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
+                ]}
+              >
+                {storageStatus.provider === 'cloudflare_r2' ? 'R2 Activo' : 'Modo Local'}
+              </span>
+            </div>
+
+            <form id="settings-form" class="bg-surface-lowest border border-outline-variant rounded-md p-6 flex flex-col gap-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <label for="set-name" class="font-label text-label-md text-on-surface">Nombre del Portal</label>
+                  <input id="set-name" type="text" value={db.settings.siteName} class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label for="set-tagline" class="font-label text-label-md text-on-surface">Eslogan / Subtítulo</label>
+                  <input id="set-tagline" type="text" value={db.settings.tagline} class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+                <div class="flex flex-col gap-1.5 md:col-span-2">
+                  <label for="set-footer" class="font-label text-label-md text-on-surface">Descripción del pie de página</label>
+                  <textarea id="set-footer" rows="2" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md">{db.settings.footerDescription}</textarea>
+                </div>
+                <div class="flex flex-col gap-1.5 md:col-span-2">
+                  <label for="set-copy" class="font-label text-label-md text-on-surface">Copyright</label>
+                  <input id="set-copy" type="text" value={db.settings.copyright} class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <!-- Redes Sociales y Contacto -->
+                <div class="md:col-span-2 pt-3 border-t border-outline-variant">
+                  <h2 class="font-headline text-headline-sm text-brand-blue dark:text-dark-primary">Redes Sociales y Contacto</h2>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="set-facebook" class="font-label text-label-md text-on-surface">Facebook (URL)</label>
+                  <input id="set-facebook" type="url" value={db.settings.facebook || ''} placeholder="https://facebook.com/canal5puertomontt" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="set-instagram" class="font-label text-label-md text-on-surface">Instagram (URL)</label>
+                  <input id="set-instagram" type="url" value={db.settings.instagram || ''} placeholder="https://instagram.com/canal5puertomontt" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="set-youtube" class="font-label text-label-md text-on-surface">YouTube (URL)</label>
+                  <input id="set-youtube" type="url" value={db.settings.youtube || ''} placeholder="https://youtube.com/@canal5puertomontt" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="set-whatsapp" class="font-label text-label-md text-on-surface">WhatsApp (número o enlace)</label>
+                  <input id="set-whatsapp" type="text" value={db.settings.whatsapp || ''} placeholder="+56912345678 o https://wa.me/56912345678" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="set-email" class="font-label text-label-md text-on-surface">Email de contacto</label>
+                  <input id="set-email" type="email" value={db.settings.email || ''} placeholder="contacto@canal5.cl" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="set-phone" class="font-label text-label-md text-on-surface">Teléfono fijo</label>
+                  <input id="set-phone" type="text" value={db.settings.phone || ''} placeholder="+56 65 200 0000" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="set-address" class="font-label text-label-md text-on-surface">Dirección del Canal</label>
+                  <input id="set-address" type="text" value={db.settings.address || ''} placeholder="Puerto Montt, Región de Los Lagos" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="set-schedule" class="font-label text-label-md text-on-surface">Horario de atención</label>
+                  <input id="set-schedule" type="text" value={db.settings.schedule || ''} placeholder="Lunes a Viernes · 08:30 a 20:00 hrs" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5 md:col-span-2">
+                  <label for="set-map" class="font-label text-label-md text-on-surface">URL del Mapa (Google Maps / OpenStreetMap embed)</label>
+                  <input id="set-map" type="url" value={db.settings.mapEmbedUrl || ''} class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+              </div>
+              <div class="flex justify-end pt-2">
+                <button type="submit" class="cursor-pointer px-5 py-2 rounded bg-brand-blue text-white font-label text-label-lg hover:opacity-90">
+                  Guardar Configuración
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        <!-- TAB 5D: CATEGORÍAS -->
+        {canManageCategories && (
+          <section id="tab-categories" class="tab-panel hidden flex flex-col gap-6">
+            <div>
+              <h1 class="font-headline text-headline-lg text-on-surface">Categorías de Noticias</h1>
+              <p class="font-body text-body-md text-on-surface-variant">
+                Crea y administra las secciones del portal (ej: Regionales, Locales, Política, Policiales).
+              </p>
+            </div>
+
+            <form id="category-form" class="bg-surface-lowest border border-outline-variant rounded-md p-5 flex flex-col sm:flex-row gap-3 items-end">
+              <div class="flex-1 w-full flex flex-col gap-1.5">
+                <label for="cat-name" class="font-label text-label-md text-on-surface">Nueva categoría *</label>
+                <input
+                  id="cat-name"
+                  type="text"
+                  required
+                  placeholder="Ej: Regionales, Locales, Policiales..."
+                  class="w-full px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md"
+                />
+              </div>
+              <button
+                type="submit"
+                class="cursor-pointer w-full sm:w-auto px-5 py-2.5 rounded bg-brand-blue text-white font-label text-label-lg hover:opacity-90 transition-opacity"
+              >
+                + Agregar Categoría
+              </button>
+            </form>
+
+            <div class="bg-surface-lowest border border-outline-variant rounded-md overflow-hidden">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-brand-blue/[0.05] border-b border-outline-variant">
+                  <tr>
+                    <th class="py-3 px-4 font-label text-label-sm uppercase text-brand-blue dark:text-dark-primary">Nombre</th>
+                    <th class="py-3 px-4 font-label text-label-sm uppercase text-brand-blue dark:text-dark-primary">Slug</th>
+                    <th class="py-3 px-4 font-label text-label-sm uppercase text-brand-blue dark:text-dark-primary text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant">
+                  {categories.map((cat) => (
+                    <tr class="hover:bg-surface-low/60">
+                      <td class="py-3 px-4">
+                        <input
+                          type="text"
+                          value={cat.name}
+                          data-cat-id={cat.id}
+                          class="cat-rename-input px-2.5 py-1 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md w-full max-w-xs"
+                        />
+                      </td>
+                      <td class="py-3 px-4 font-mono text-body-sm text-on-surface-variant">{cat.slug}</td>
+                      <td class="py-3 px-4 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          data-cat-id={cat.id}
+                          class="save-cat-btn cursor-pointer px-2.5 py-1 rounded bg-brand-blue/10 text-brand-blue hover:bg-brand-blue hover:text-white font-label text-label-sm mr-1.5 transition-colors"
+                        >
+                          Guardar
+                        </button>
+                        <button
+                          type="button"
+                          data-cat-id={cat.id}
+                          class="delete-cat-btn cursor-pointer px-2.5 py-1 rounded bg-light-error-container text-light-on-error-container hover:opacity-85 font-label text-label-sm"
+                        >
+                          Eliminar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        <!-- TAB 5E: QUIÉNES SOMOS -->
+        {canManageAbout && (
+          <section id="tab-about" class="tab-panel hidden flex flex-col gap-6">
+            <div>
+              <h1 class="font-headline text-headline-lg text-on-surface">Quiénes Somos · Historia de Canal 5</h1>
+              <p class="font-body text-body-md text-on-surface-variant">
+                Administra todo el contenido institucional que aparece en la página /quienes-somos.
+              </p>
+            </div>
+
+            <form id="about-form" class="bg-surface-lowest border border-outline-variant rounded-md p-6 flex flex-col gap-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <label for="about-headline" class="font-label text-label-md text-on-surface">Título principal *</label>
+                  <input id="about-headline" name="headline" type="text" required value={about.headline} class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="about-founded" class="font-label text-label-md text-on-surface">Etiqueta / Año o Ciudad</label>
+                  <input id="about-founded" name="foundedYear" type="text" value={about.foundedYear} class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5 md:col-span-2">
+                  <label for="about-subtitle" class="font-label text-label-md text-on-surface">Bajada / Subtítulo</label>
+                  <input id="about-subtitle" name="subtitle" type="text" value={about.subtitle} class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md" />
+                </div>
+
+                <div class="flex flex-col gap-1.5 md:col-span-2">
+                  <label for="about-history" class="font-label text-label-md text-on-surface">Historia completa de Canal 5 *</label>
+                  <textarea id="about-history" name="history" rows="6" required class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md">{about.history}</textarea>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="about-mission" class="font-label text-label-md text-on-surface">Misión</label>
+                  <textarea id="about-mission" name="mission" rows="3" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md">{about.mission}</textarea>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="about-vision" class="font-label text-label-md text-on-surface">Visión</label>
+                  <textarea id="about-vision" name="vision" rows="3" class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-md">{about.vision}</textarea>
+                </div>
+
+                <div class="flex flex-col gap-1.5 md:col-span-2">
+                  <label for="about-image" class="font-label text-label-md text-on-surface">Fotografía institucional (PC o celular)</label>
+                  <input id="about-image" name="imageFile" type="file" accept="image/*" class="px-3 py-1.5 rounded bg-surface border border-outline-variant text-on-surface font-body text-body-sm" />
+                  <img src={about.image} alt="Imagen Quiénes Somos" class="mt-2 w-48 h-28 object-cover rounded border border-outline-variant" />
+                </div>
+              </div>
+
+              <div class="flex justify-end pt-2">
+                <button type="submit" class="cursor-pointer px-5 py-2 rounded bg-brand-blue text-white font-label text-label-lg hover:opacity-90">
+                  Guardar Quiénes Somos
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        <!-- TAB 5F: MENSAJES DE CONTACTO -->
+        {canManageContacts && (
+          <section id="tab-contacts" class="tab-panel hidden flex flex-col gap-6">
+            <div>
+              <h1 class="font-headline text-headline-lg text-on-surface">Mensajes y Requerimientos</h1>
+              <p class="font-body text-body-md text-on-surface-variant">
+                Consultas enviadas por los visitantes desde el formulario de /contacto.
+              </p>
+            </div>
+
+            {contactMessages.length === 0 ? (
+              <div class="bg-surface-lowest border border-outline-variant rounded-md p-8 text-center font-body text-body-md text-on-surface-variant">
+                No hay mensajes recibidos todavía.
+              </div>
+            ) : (
+              <div class="flex flex-col gap-4">
+                {contactMessages.map((msg) => (
+                  <div class:list={[
+                    'bg-surface-lowest border rounded-md p-5 flex flex-col gap-3',
+                    msg.read ? 'border-outline-variant' : 'border-brand-blue shadow-xs',
+                  ]}>
+                    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-outline-variant pb-3">
+                      <div>
+                        <div class="flex items-center gap-2">
+                          <span class="font-headline text-title-md text-on-surface">{msg.subject}</span>
+                          {!msg.read && (
+                            <span class="px-2 py-0.5 rounded-full bg-secondary text-on-secondary font-label text-[10px] uppercase">Nuevo</span>
+                          )}
+                        </div>
+                        <div class="font-body text-body-sm text-on-surface-variant mt-0.5">
+                          {msg.name} · {msg.email} {msg.phone ? `· ${msg.phone}` : ''}
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <button
+                          type="button"
+                          data-msg-id={msg.id}
+                          data-read={String(msg.read)}
+                          class="toggle-msg-read cursor-pointer px-2.5 py-1 rounded bg-brand-blue/10 text-brand-blue font-label text-label-sm"
+                        >
+                          {msg.read ? 'Marcar no leído' : 'Marcar leído'}
+                        </button>
+                        <button
+                          type="button"
+                          data-msg-id={msg.id}
+                          class="delete-msg-btn cursor-pointer px-2.5 py-1 rounded bg-light-error-container text-light-on-error-container font-label text-label-sm"
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    </div>
+                    <p class="font-body text-body-md text-on-surface whitespace-pre-line">{msg.message}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+      </main>
+    </div>
+
+    <script>
+      const toast = document.getElementById('panel-toast');
+      const showToast = (msg: string, isError = false) => {
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.className = isError
+          ? 'px-4 py-3 rounded-md border font-body text-body-md bg-light-error-container text-light-on-error-container border-light-error/30'
+          : 'px-4 py-3 rounded-md border font-body text-body-md bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/30';
+        toast.classList.remove('hidden');
+      };
+
+      // Tabs
+      const tabBtns = document.querySelectorAll<HTMLButtonElement>('.tab-btn');
+      const tabPanels = document.querySelectorAll<HTMLElement>('.tab-panel');
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          tabBtns.forEach((b) => {
+            b.classList.remove('bg-brand-blue', 'text-white');
+            b.classList.add('text-on-surface-variant');
+          });
+          btn.classList.add('bg-brand-blue', 'text-white');
+          btn.classList.remove('text-on-surface-variant');
+          tabPanels.forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${target}`));
+        });
+      });
+
+      // Logout
+      document.getElementById('logout-btn')?.addEventListener('click', async () => {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.href = '/panel/login';
+      });
+
+      // Articles CRUD
+      const artForm = document.getElementById('article-form') as HTMLFormElement | null;
+      const artFormTitle = document.getElementById('article-form-title');
+      const artId = document.getElementById('art-id') as HTMLInputElement | null;
+      const artTitle = document.getElementById('art-title') as HTMLInputElement | null;
+      const artCategory = document.getElementById('art-category') as HTMLSelectElement | null;
+      const artCatLabel = document.getElementById('art-category-label') as HTMLInputElement | null;
+      const artAuthor = document.getElementById('art-author') as HTMLInputElement | null;
+      const artStatus = document.getElementById('art-status') as HTMLSelectElement | null;
+      const artImageFile = document.getElementById('art-image-file') as HTMLInputElement | null;
+      const coverPreview = document.getElementById('cover-preview') as HTMLImageElement | null;
+      const coverRequiredMark = document.getElementById('cover-required-mark');
+      const artYoutube = document.getElementById('art-youtube') as HTMLInputElement | null;
+      const artGalleryFiles = document.getElementById('art-gallery-files') as HTMLInputElement | null;
+      const galleryPreview = document.getElementById('gallery-preview');
+      const artSummary = document.getElementById('art-summary') as HTMLTextAreaElement | null;
+      const artContent = document.getElementById('art-content') as HTMLTextAreaElement | null;
+
+      const renderGalleryUrls = (urls: string[]) => {
+        if (!galleryPreview) return;
+        galleryPreview.innerHTML = '';
+        if (urls.length === 0) {
+          galleryPreview.classList.add('hidden');
+          return;
+        }
+        urls.forEach((src) => {
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = 'Imagen de galería';
+          img.className = 'w-full h-20 object-cover rounded border border-outline-variant';
+          galleryPreview.appendChild(img);
+        });
+        galleryPreview.classList.remove('hidden');
+      };
+
+      artImageFile?.addEventListener('change', () => {
+        const file = artImageFile.files?.[0];
+        if (file && coverPreview) {
+          coverPreview.src = URL.createObjectURL(file);
+          coverPreview.classList.remove('hidden');
+        }
+      });
+
+      artGalleryFiles?.addEventListener('change', () => {
+        const files = Array.from(artGalleryFiles.files ?? []);
+        if (files.length > 4) {
+          showToast('Puedes seleccionar como máximo 4 imágenes para la galería.', true);
+          artGalleryFiles.value = '';
+          renderGalleryUrls([]);
+          return;
+        }
+        renderGalleryUrls(files.map((f) => URL.createObjectURL(f)));
+      });
+
+      document.getElementById('new-article-btn')?.addEventListener('click', () => {
+        if (!artForm) return;
+        artForm.reset();
+        if (artId) artId.value = '';
+        if (artImageFile) artImageFile.required = true;
+        coverRequiredMark?.classList.remove('hidden');
+        coverPreview?.classList.add('hidden');
+        renderGalleryUrls([]);
+        if (artFormTitle) artFormTitle.textContent = 'Nueva Noticia';
+        artForm.classList.remove('hidden');
+        artTitle?.focus();
+      });
+
+      document.getElementById('cancel-article-btn')?.addEventListener('click', () => {
+        artForm?.classList.add('hidden');
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.edit-article-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const data = JSON.parse(btn.dataset.article || '{}');
+          if (artId) artId.value = data.id || '';
+          if (artTitle) artTitle.value = data.title || '';
+          if (artCategory) artCategory.value = data.category || 'mundo';
+          if (artCatLabel) artCatLabel.value = data.categoryLabel || '';
+          if (artAuthor) artAuthor.value = data.author || '';
+          if (artStatus) artStatus.value = data.status || 'published';
+          if (artImageFile) {
+            artImageFile.value = '';
+            artImageFile.required = false;
+          }
+          coverRequiredMark?.classList.add('hidden');
+          if (coverPreview && data.image) {
+            coverPreview.src = data.image;
+            coverPreview.classList.remove('hidden');
+          }
+          if (artYoutube) artYoutube.value = data.youtubeUrl || '';
+          if (artGalleryFiles) artGalleryFiles.value = '';
+          renderGalleryUrls(Array.isArray(data.gallery) ? data.gallery : []);
+          if (artSummary) artSummary.value = data.summary || '';
+          if (artContent) artContent.value = data.content || '';
+          if (artFormTitle) artFormTitle.textContent = 'Editar Noticia';
+          artForm?.classList.remove('hidden');
+          artTitle?.focus();
+        });
+      });
+
+      artForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(artForm);
+        const id = artId?.value;
+        const url = id ? `/api/panel/articles/${id}` : '/api/panel/articles';
+        const method = id ? 'PUT' : 'POST';
+        const res = await fetch(url, { method, body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || 'Error al guardar la noticia.', true);
+          return;
+        }
+        window.location.reload();
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.delete-article-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('¿Eliminar esta noticia permanentemente?')) return;
+          const res = await fetch(`/api/panel/articles/${btn.dataset.id}`, { method: 'DELETE' });
+          const data = await res.json();
+          if (!res.ok) {
+            showToast(data.error || 'No se pudo eliminar.', true);
+            return;
+          }
+          window.location.reload();
+        });
+      });
+
+      // Trending
+      document.getElementById('trending-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const rows = document.querySelectorAll('.trending-row');
+        const trending = Array.from(rows).map((row, idx) => ({
+          id: `trend-${idx + 1}`,
+          category: (row.querySelector('[data-field="category"]') as HTMLInputElement).value,
+          timeAgo: (row.querySelector('[data-field="timeAgo"]') as HTMLInputElement).value,
+          title: (row.querySelector('[data-field="title"]') as HTMLInputElement).value,
+        }));
+        const res = await fetch('/api/panel/trending', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ trending }),
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Error al guardar tendencias.', true);
+        showToast('Tendencias actualizadas en la portada.');
+      });
+
+      // Live Broadcast
+      document.getElementById('live-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await fetch('/api/panel/live', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            eyebrow: (document.getElementById('live-eyebrow') as HTMLInputElement).value,
+            updatedAt: (document.getElementById('live-updated') as HTMLInputElement).value,
+            headline: (document.getElementById('live-headline') as HTMLInputElement).value,
+            deck: (document.getElementById('live-deck') as HTMLTextAreaElement).value,
+            hlsUrl: (document.getElementById('live-hls') as HTMLInputElement).value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Error al guardar señal en vivo.', true);
+        showToast('Transmisión en vivo actualizada.');
+      });
+
+      // Users & Roles
+      document.getElementById('user-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await fetch('/api/panel/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: (document.getElementById('usr-name') as HTMLInputElement).value,
+            email: (document.getElementById('usr-email') as HTMLInputElement).value,
+            password: (document.getElementById('usr-pass') as HTMLInputElement).value,
+            role: (document.getElementById('usr-role') as HTMLSelectElement).value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Error al crear usuario.', true);
+        window.location.reload();
+      });
+
+      document.querySelectorAll<HTMLSelectElement>('.user-role-select').forEach((sel) => {
+        sel.addEventListener('change', async () => {
+          const res = await fetch(`/api/panel/users/${sel.dataset.userId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: sel.value }),
+          });
+          const data = await res.json();
+          if (!res.ok) return showToast(data.error || 'Error al cambiar rol.', true);
+          showToast('Rol de usuario actualizado.');
+        });
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.toggle-user-active').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const nextActive = btn.dataset.active !== 'true';
+          const res = await fetch(`/api/panel/users/${btn.dataset.userId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ active: nextActive }),
+          });
+          const data = await res.json();
+          if (!res.ok) return showToast(data.error || 'Error al cambiar estado.', true);
+          window.location.reload();
+        });
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.delete-user-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('¿Eliminar este usuario?')) return;
+          const res = await fetch(`/api/panel/users/${btn.dataset.userId}`, { method: 'DELETE' });
+          const data = await res.json();
+          if (!res.ok) return showToast(data.error || 'No se pudo eliminar.', true);
+          window.location.reload();
+        });
+      });
+
+      // Settings
+      document.getElementById('settings-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await fetch('/api/panel/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            siteName: (document.getElementById('set-name') as HTMLInputElement).value,
+            tagline: (document.getElementById('set-tagline') as HTMLInputElement).value,
+            footerDescription: (document.getElementById('set-footer') as HTMLTextAreaElement).value,
+            copyright: (document.getElementById('set-copy') as HTMLInputElement).value,
+            facebook: (document.getElementById('set-facebook') as HTMLInputElement).value,
+            instagram: (document.getElementById('set-instagram') as HTMLInputElement).value,
+            youtube: (document.getElementById('set-youtube') as HTMLInputElement).value,
+            whatsapp: (document.getElementById('set-whatsapp') as HTMLInputElement).value,
+            email: (document.getElementById('set-email') as HTMLInputElement).value,
+            phone: (document.getElementById('set-phone') as HTMLInputElement).value,
+            address: (document.getElementById('set-address') as HTMLInputElement).value,
+            schedule: (document.getElementById('set-schedule') as HTMLInputElement).value,
+            mapEmbedUrl: (document.getElementById('set-map') as HTMLInputElement).value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Error al guardar configuración.', true);
+        showToast('Configuración del portal actualizada.');
+      });
+
+      // Publicidad / Ads CRUD
+      const adForm = document.getElementById('ad-form') as HTMLFormElement | null;
+      const adFormTitle = document.getElementById('ad-form-title');
+      const adId = document.getElementById('ad-id') as HTMLInputElement | null;
+      const adClient = document.getElementById('ad-client') as HTMLInputElement | null;
+      const adTitle = document.getElementById('ad-title') as HTMLInputElement | null;
+      const adSlot = document.getElementById('ad-slot') as HTMLSelectElement | null;
+      const adUrl = document.getElementById('ad-url') as HTMLInputElement | null;
+      const adStart = document.getElementById('ad-start') as HTMLInputElement | null;
+      const adEnd = document.getElementById('ad-end') as HTMLInputElement | null;
+      const adActive = document.getElementById('ad-active') as HTMLSelectElement | null;
+      const adImageFile = document.getElementById('ad-image-file') as HTMLInputElement | null;
+      const adPreview = document.getElementById('ad-preview') as HTMLImageElement | null;
+      const adImgRequired = document.getElementById('ad-img-required');
+
+      adImageFile?.addEventListener('change', () => {
+        const file = adImageFile.files?.[0];
+        if (file && adPreview) {
+          adPreview.src = URL.createObjectURL(file);
+          adPreview.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('new-ad-btn')?.addEventListener('click', () => {
+        if (!adForm) return;
+        adForm.reset();
+        if (adId) adId.value = '';
+        if (adImageFile) adImageFile.required = true;
+        adImgRequired?.classList.remove('hidden');
+        adPreview?.classList.add('hidden');
+        if (adFormTitle) adFormTitle.textContent = 'Nueva Publicidad';
+        adForm.classList.remove('hidden');
+        adClient?.focus();
+      });
+
+      document.getElementById('cancel-ad-btn')?.addEventListener('click', () => {
+        adForm?.classList.add('hidden');
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.edit-ad-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const data = JSON.parse(btn.dataset.ad || '{}');
+          if (adId) adId.value = data.id || '';
+          if (adClient) adClient.value = data.clientName || '';
+          if (adTitle) adTitle.value = data.title || '';
+          if (adSlot) adSlot.value = data.slot || 'home_between';
+          if (adUrl) adUrl.value = data.targetUrl || '';
+          if (adStart) adStart.value = data.startDate || '';
+          if (adEnd) adEnd.value = data.endDate || '';
+          if (adActive) adActive.value = String(data.active !== false);
+          if (adImageFile) {
+            adImageFile.value = '';
+            adImageFile.required = false;
+          }
+          adImgRequired?.classList.add('hidden');
+          if (adPreview && data.image) {
+            adPreview.src = data.image;
+            adPreview.classList.remove('hidden');
+          }
+          if (adFormTitle) adFormTitle.textContent = 'Editar Publicidad';
+          adForm?.classList.remove('hidden');
+          adClient?.focus();
+        });
+      });
+
+      adForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(adForm);
+        const id = adId?.value;
+        const url = id ? `/api/panel/ads/${id}` : '/api/panel/ads';
+        const method = id ? 'PUT' : 'POST';
+        const res = await fetch(url, { method, body: formData });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Error al guardar publicidad.', true);
+        window.location.reload();
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.toggle-ad-active').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const nextActive = btn.dataset.active !== 'true';
+          const res = await fetch(`/api/panel/ads/${btn.dataset.adId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ active: nextActive }),
+          });
+          const data = await res.json();
+          if (!res.ok) return showToast(data.error || 'Error al actualizar estado.', true);
+          window.location.reload();
+        });
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.delete-ad-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('¿Eliminar esta campaña publicitaria?')) return;
+          const res = await fetch(`/api/panel/ads/${btn.dataset.adId}`, { method: 'DELETE' });
+          const data = await res.json();
+          if (!res.ok) return showToast(data.error || 'No se pudo eliminar.', true);
+          window.location.reload();
+        });
+      });
+
+      // Entrevistas CRUD
+      const intForm = document.getElementById('interview-form') as HTMLFormElement | null;
+      const intFormTitle = document.getElementById('int-form-title');
+      const intId = document.getElementById('int-id') as HTMLInputElement | null;
+      const intTitle = document.getElementById('int-title') as HTMLInputElement | null;
+      const intGuest = document.getElementById('int-guest') as HTMLInputElement | null;
+      const intPublished = document.getElementById('int-published') as HTMLSelectElement | null;
+      const intYoutube = document.getElementById('int-youtube') as HTMLInputElement | null;
+      const intDesc = document.getElementById('int-description') as HTMLTextAreaElement | null;
+
+      document.getElementById('new-interview-btn')?.addEventListener('click', () => {
+        if (!intForm) return;
+        intForm.reset();
+        if (intId) intId.value = '';
+        if (intFormTitle) intFormTitle.textContent = 'Nueva Entrevista';
+        intForm.classList.remove('hidden');
+        intTitle?.focus();
+      });
+
+      document.getElementById('cancel-int-btn')?.addEventListener('click', () => {
+        intForm?.classList.add('hidden');
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.edit-int-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const data = JSON.parse(btn.dataset.interview || '{}');
+          if (intId) intId.value = data.id || '';
+          if (intTitle) intTitle.value = data.title || '';
+          if (intGuest) intGuest.value = data.guest || '';
+          if (intPublished) intPublished.value = String(data.published !== false);
+          if (intYoutube) intYoutube.value = data.youtubeUrl || '';
+          if (intDesc) intDesc.value = data.description || '';
+          if (intFormTitle) intFormTitle.textContent = 'Editar Entrevista';
+          intForm?.classList.remove('hidden');
+          intTitle?.focus();
+        });
+      });
+
+      intForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = intId?.value;
+        const url = id ? `/api/panel/interviews/${id}` : '/api/panel/interviews';
+        const method = id ? 'PUT' : 'POST';
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: intTitle?.value,
+            guest: intGuest?.value,
+            published: intPublished?.value !== 'false',
+            youtubeUrl: intYoutube?.value,
+            description: intDesc?.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Error al guardar entrevista.', true);
+        window.location.reload();
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.delete-int-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('¿Eliminar esta entrevista?')) return;
+          const res = await fetch(`/api/panel/interviews/${btn.dataset.intId}`, { method: 'DELETE' });
+          const data = await res.json();
+          if (!res.ok) return showToast(data.error || 'No se pudo eliminar.', true);
+          window.location.reload();
+        });
+      });
+
+      // Programas CRUD
+      const progForm = document.getElementById('program-form') as HTMLFormElement | null;
+      const progFormTitle = document.getElementById('prog-form-title');
+      const progId = document.getElementById('prog-id') as HTMLInputElement | null;
+      const progTitle = document.getElementById('prog-title') as HTMLInputElement | null;
+      const progSchedule = document.getElementById('prog-schedule') as HTMLInputElement | null;
+      const progHost = document.getElementById('prog-host') as HTMLInputElement | null;
+      const progActive = document.getElementById('prog-active') as HTMLSelectElement | null;
+      const progDesc = document.getElementById('prog-description') as HTMLTextAreaElement | null;
+
+      document.getElementById('new-program-btn')?.addEventListener('click', () => {
+        if (!progForm) return;
+        progForm.reset();
+        if (progId) progId.value = '';
+        if (progFormTitle) progFormTitle.textContent = 'Nuevo Programa';
+        progForm.classList.remove('hidden');
+        progTitle?.focus();
+      });
+
+      document.getElementById('cancel-prog-btn')?.addEventListener('click', () => {
+        progForm?.classList.add('hidden');
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.edit-prog-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const data = JSON.parse(btn.dataset.program || '{}');
+          if (progId) progId.value = data.id || '';
+          if (progTitle) progTitle.value = data.title || '';
+          if (progSchedule) progSchedule.value = data.schedule || '';
+          if (progHost) progHost.value = data.host || '';
+          if (progActive) progActive.value = String(data.active !== false);
+          if (progDesc) progDesc.value = data.description || '';
+          if (progFormTitle) progFormTitle.textContent = 'Editar Programa';
+          progForm?.classList.remove('hidden');
+          progTitle?.focus();
+        });
+      });
+
+      progForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(progForm);
+        const id = progId?.value;
+        const url = id ? `/api/panel/programs/${id}` : '/api/panel/programs';
+        const method = id ? 'PUT' : 'POST';
+        const res = await fetch(url, { method, body: formData });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Error al guardar programa.', true);
+        window.location.reload();
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.delete-prog-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('¿Eliminar este programa?')) return;
+          const res = await fetch(`/api/panel/programs/${btn.dataset.progId}`, { method: 'DELETE' });
+          const data = await res.json();
+          if (!res.ok) return showToast(data.error || 'No se pudo eliminar.', true);
+          window.location.reload();
+        });
+      });
+
+      // Categorías CRUD
+      document.getElementById('category-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('cat-name') as HTMLInputElement | null;
+        if (!input) return;
+        const res = await fetch('/api/panel/categories', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: input.value }),
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Error al crear categoría.', true);
+        window.location.reload();
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.save-cat-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.catId;
+          const input = document.querySelector<HTMLInputElement>(`.cat-rename-input[data-cat-id="${id}"]`);
+          if (!input) return;
+          const res = await fetch(`/api/panel/categories/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: input.value }),
+          });
+          const data = await res.json();
+          if (!res.ok) return showToast(data.error || 'Error al guardar categoría.', true);
+          window.location.reload();
+        });
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.delete-cat-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('¿Eliminar esta categoría?')) return;
+          const res = await fetch(`/api/panel/categories/${btn.dataset.catId}`, { method: 'DELETE' });
+          const data = await res.json();
+          if (!res.ok) return showToast(data.error || 'No se pudo eliminar.', true);
+          window.location.reload();
+        });
+      });
+
+      // Quiénes Somos
+      const aboutForm = document.getElementById('about-form') as HTMLFormElement | null;
+      aboutForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(aboutForm);
+        const res = await fetch('/api/panel/about', { method: 'PUT', body: formData });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Error al guardar Quiénes Somos.', true);
+        showToast('Sección Quiénes Somos actualizada.');
+      });
+
+      // Mensajes de Contacto
+      document.querySelectorAll<HTMLButtonElement>('.toggle-msg-read').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const nextRead = btn.dataset.read !== 'true';
+          const res = await fetch(`/api/panel/contacts/${btn.dataset.msgId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ read: nextRead }),
+          });
+          if (res.ok) window.location.reload();
+        });
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.delete-msg-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('¿Eliminar este mensaje?')) return;
+          const res = await fetch(`/api/panel/contacts/${btn.dataset.msgId}`, { method: 'DELETE' });
+          if (res.ok) window.location.reload();
+        });
+      });
+    </script>
+  </body>
+</html>
