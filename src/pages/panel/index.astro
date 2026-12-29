@@ -480,36 +480,6 @@ const safeUsers = db.users.map(({ passwordHash: _, ...rest }) => rest);
         )}
 
         <!-- TAB 4: USERS & ROLES (SUPER ADMIN ONLY) -->
-        {canManageAds && (
-          <button
-            type="button"
-            data-tab="ads"
-            class="tab-btn cursor-pointer lg:w-full text-left px-3.5 py-2 sm:py-2.5 rounded font-label text-label-md sm:text-label-lg text-on-surface-variant hover:bg-surface-container transition-colors"
-          >
-            Publicidad ({ads.length})
-          </button>
-        )}
-
-        {canManageAbout && (
-          <button
-            type="button"
-            data-tab="about"
-            class="tab-btn cursor-pointer w-full text-left px-3.5 py-2.5 rounded font-label text-label-lg text-on-surface-variant hover:bg-brand-blue/10 hover:text-brand-blue transition-colors"
-          >
-            Quiénes Somos
-          </button>
-        )}
-
-        {canManageContacts && (
-          <button
-            type="button"
-            data-tab="contacts"
-            class="tab-btn cursor-pointer w-full text-left px-3.5 py-2.5 rounded font-label text-label-lg text-on-surface-variant hover:bg-brand-blue/10 hover:text-brand-blue transition-colors"
-          >
-            Mensajes ({unreadMessages > 0 ? `${unreadMessages} nuevos` : contactMessages.length})
-          </button>
-        )}
-
         {canManageUsers && (
           <section id="tab-users" class="tab-panel hidden flex flex-col gap-6">
             <div>
