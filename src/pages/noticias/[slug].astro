@@ -32,7 +32,7 @@ const authorInitials = article.author
   .join('');
 
 const blocks = article.content
-  .split(/\n\n+/)
+  .split(/\r?\n+/)
   .map((b) => b.trim())
   .filter(Boolean);
 ---
